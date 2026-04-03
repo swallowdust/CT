@@ -1,45 +1,62 @@
-import java.io.*;
+import org.antlr.v4.runtime.*;
+import org.antlr.v4.runtime.tree.*;
+import java.io.IOException;
+import java.util.List;
 
 public class Main {
-    public static void main(String[] args) {
-        // 检查命令行参数
-        if (args.length == 0) {
-            System.err.println("Usage: java Main <filepath>");
-            System.exit(1);
+    public static void main(String[] args) throws IOException {
+        if (args.length < 1) {
+            System.err.println("input path is required");
+            return;
         }
         
-        String filePath = args[0];
-        File file = new File(filePath);
+        String source = args[0];
+        CharStream input = CharStreams.fromFileName(source);
+        SysYLexer sysYLexer = new SysYLexer(input);
         
-        // 验证文件是否存在且是普通文件
-        if (!file.exists()) {
-            System.err.println("Error: File '" + filePath + "' does not exist.");
-            System.exit(1);
-        }
+        // 自定义错误监听器
+        MyErrorListener myErrorListener = new MyErrorListener();
+        sysYLexer.removeErrorListeners();
+        sysYLexer.addErrorListener(myErrorListener);
         
-        if (!file.isFile()) {
-            System.err.println("Error: '" + filePath + "' is not a regular file.");
-            System.exit(1);
-        }
+        // 获取所有Token
+        List<? extends Token> myTokens = sysYLexer.getAllTokens();
         
-        // 使用try-with-resources自动关闭资源
-        try (FileInputStream fis = new FileInputStream(file);
-             BufferedInputStream bis = new BufferedInputStream(fis)) {
-            
-            byte[] buffer = new byte[8192]; // 8KB缓冲区
-            int bytesRead;
-            
-            // 读取文件内容并输出到标准输出
-            while ((bytesRead = bis.read(buffer)) != -1) {
-                System.out.write(buffer, 0, bytesRead);
+        // 处理输出
+        if (myErrorListener.hasError()) {
+            myErrorListener.printLexerErrorInformation();
+        } else {
+            for (Token t : myTokens) {
+                printSysYTokenInformation(t);
             }
-            
-        } catch (FileNotFoundException e) {
-            System.err.println("Error: File '" + filePath + "' not found: " + e.getMessage());
-            System.exit(1);
-        } catch (IOException e) {
-            System.err.println("Error reading file '" + filePath + "': " + e.getMessage());
-            System.exit(1);
+        }
+    }
+    
+    private static void printSysYTokenInformation(Token t) {
+        String tokenText = t.getText();
+        String tokenType = SysYLexer.VOCABULARY.getSymbolicName(t.getType());
+        
+        // 处理常量转换
+        if ("INT_CONST".equals(tokenType)) {
+            tokenText = convertToDecimal(tokenText);
+            tokenType = "INTEGER_CONST"; // 按样例要求修改类型名
+        }
+        
+        System.err.println(
+            tokenType + " " + tokenText + " at Line " + t.getLine() + "."
+        );
+    }
+    
+    private static String convertToDecimal(String num) {
+        try {
+            if (num.startsWith("0x") || num.startsWith("0X")) {
+                return String.valueOf(Integer.parseInt(num.substring(2), 16));
+            } else if (num.startsWith("0") && num.length() > 1) {
+                return String.valueOf(Integer.parseInt(num, 8));
+            }
+            return num;
+        } catch (NumberFormatException e) {
+            return num; // 转换失败时返回原始文本
         }
     }
 }
