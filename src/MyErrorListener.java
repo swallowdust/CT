@@ -12,7 +12,23 @@ public class MyErrorListener extends BaseErrorListener {
                             String msg,
                             RecognitionException e) {
         hasError = true;
-        String errorText = ((CommonToken)offendingSymbol).getText();
+        
+
+        String errorText = "";
+        if (offendingSymbol instanceof Token) {
+            errorText = ((Token)offendingSymbol).getText();
+        } else if (e != null && e.getOffendingToken() != null) {
+            errorText = e.getOffendingToken().getText();
+        } else {
+
+            Lexer lexer = (Lexer)recognizer;
+            CharStream input = lexer.getInputStream();
+            int start = input.index();
+            int stop = start;
+            errorText = input.getText(Interval.of(start, stop));
+        }
+        
+
         System.err.println("Error type A at Line " + line + ": Mysterious character \"" + errorText + "\".");
     }
     
@@ -21,5 +37,6 @@ public class MyErrorListener extends BaseErrorListener {
     }
     
     public void printLexerErrorInformation() {
+
     }
 }
