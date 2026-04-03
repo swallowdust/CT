@@ -1,7 +1,0 @@
-Exception in thread "main" java.lang.NullPointerException
-	at MyErrorListener.syntaxError(MyErrorListener.java:15)
-	at org.antlr.v4.runtime.ProxyErrorListener.syntaxError(ProxyErrorListener.java:41)
-	at org.antlr.v4.runtime.Lexer.notifyListeners(Lexer.java:364)
-	at org.antlr.v4.runtime.Lexer.nextToken(Lexer.java:144)
-	at org.antlr.v4.runtime.Lexer.getAllTokens(Lexer.java:347)
-	at Main.main(Main.java:23)
