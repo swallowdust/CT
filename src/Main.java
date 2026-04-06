@@ -456,13 +456,6 @@ public class Main {
             return null;
         }
         
-        // 处理一元表达式
-        @Override
-        public Void visitUnaryExpr(SysYParser.UnaryExprContext ctx) {
-            formattedCode.append(ctx.unaryOp().getText());
-            visit(ctx.unaryExp());
-            return null;
-        }
         
         // 处理函数调用
         @Override
