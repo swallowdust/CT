@@ -1,5 +1,19 @@
 parser grammar SysYParser;
-options { tokenVocab=SysYLexer; }
+
+options {
+    tokenVocab = SysYLexer;
+}
+
+@header {
+import org.antlr.v4.runtime.tree.*;
+}
+
+@members {
+@Override
+public <T> T visit(ParseTree tree) {
+    return super.visit(tree);
+}
+}
 
 tokens {
     Ident, L_BRACKT, R_BRACKT, Number,
@@ -182,3 +196,5 @@ lOrExp
 constExp
     : addExp
     ;
+    
+
