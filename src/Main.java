@@ -146,23 +146,27 @@ public class Main {
         }
         
         @Override
-        public Void visitFuncDef(SysYParser.FuncDefContext ctx) {
-            addIndent();
-            // 直接输出函数类型文本
-            if (ctx.funcType() != null) {
-                formattedCode.append(ctx.funcType().getText()).append(" ");
-            }
-            if (ctx.IDENT() != null) {
-                formattedCode.append(ctx.IDENT().getText());
-            }
-            formattedCode.append("(");
-            if (ctx.funcFParams() != null) {
-                visit(ctx.funcFParams());
-            }
-            formattedCode.append(") ");
-            visit(ctx.block()); // 访问函数体
-            return null;
-        }
+	public Void visitFuncDef(SysYParser.FuncDefContext ctx) {
+	    addIndent();
+	    // 输出函数类型
+	    if (ctx.funcType() != null) {
+		visit(ctx.funcType());
+		formattedCode.append(" ");
+	    }
+	    // 输出函数名
+	    if (ctx.IDENT() != null) {
+		formattedCode.append(ctx.IDENT().getText());
+	    }
+	    formattedCode.append("(");
+	    // 处理函数形参
+	    if (ctx.funcFParams() != null) {
+		visit(ctx.funcFParams());
+	    }
+	    formattedCode.append(") ");
+	    // 访问函数体
+	    visit(ctx.block());
+	    return null;
+	}
         
         @Override
         public Void visitBlock(SysYParser.BlockContext ctx) {
@@ -454,16 +458,16 @@ public class Main {
         
         
         // 处理函数调用
-        @Override
-        public Void visitFuncCall(SysYParser.FuncCallContext ctx) {
-            formattedCode.append(ctx.IDENT().getText()).append("(");
-            if (ctx.funcRParams() != null) {
-                visit(ctx.funcRParams());
-            }
-            formattedCode.append(")");
-            return null;
-        }
-        
+	@Override
+	public Void visitFuncCall(SysYParser.FuncCallContext ctx) {
+	    formattedCode.append(ctx.IDENT().getText());
+	    formattedCode.append("(");
+	    if (ctx.funcRParams() != null) {
+		visit(ctx.funcRParams());
+	    }
+	    formattedCode.append(")");
+	    return null;
+	}
         // 处理基本表达式
         @Override
         public Void visitPrimaryExpr(SysYParser.PrimaryExprContext ctx) {
@@ -500,6 +504,52 @@ public class Main {
 	public Void visitBType(SysYParser.BTypeContext ctx) {
 	    // 直接输出"int"关键字
 	    formattedCode.append("int");
+	    return null;
+	}
+	
+	@Override
+	public Void visitFuncFParam(SysYParser.FuncFParamContext ctx) {
+	    // 输出类型
+	    visit(ctx.bType());
+	    formattedCode.append(" ");
+	    // 输出参数名
+	    formattedCode.append(ctx.IDENT().getText());
+	    
+	    // 处理数组维度
+	    if (ctx.L_BRACKT() != null) {
+		formattedCode.append("[]");
+		for (SysYParser.ExpContext exp : ctx.exp()) {
+		    formattedCode.append("[");
+		    visit(exp);
+		    formattedCode.append("]");
+		}
+	    }
+	    return null;
+	}
+
+	@Override
+	public Void visitFuncFParams(SysYParser.FuncFParamsContext ctx) {
+	    boolean first = true;
+	    for (SysYParser.FuncFParamContext param : ctx.funcFParam()) {
+		if (!first) {
+		    formattedCode.append(", ");
+		}
+		visit(param);
+		first = false;
+	    }
+	    return null;
+	}
+	
+	@Override
+	public Void visitFuncRParams(SysYParser.FuncRParamsContext ctx) {
+	    boolean first = true;
+	    for (SysYParser.ExpContext exp : ctx.exp()) {
+		if (!first) {
+		    formattedCode.append(", ");
+		}
+		visit(exp);
+		first = false;
+	    }
 	    return null;
 	}
     }
