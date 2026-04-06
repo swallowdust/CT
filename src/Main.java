@@ -209,6 +209,57 @@ public class Main {
             return null;
         }
         
+        @Override
+	public Void visitConstDecl(SysYParser.ConstDeclContext ctx) {
+	    formattedCode.append("const ");
+	    visit(ctx.bType()); // 输出类型（如"int"）
+	    formattedCode.append(" ");
+	    
+	    boolean first = true;
+	    for (SysYParser.ConstDefContext constDef : ctx.constDef()) {
+		if (!first) {
+		    formattedCode.append(", ");
+		}
+		visit(constDef); // 处理每个常量定义
+		first = false;
+	    }
+	    formattedCode.append(";");
+	    return null;
+	}
+        @Override
+	public Void visitConstDef(SysYParser.ConstDefContext ctx) {
+	    formattedCode.append(ctx.IDENT().getText());
+	    
+	    // 处理数组维度
+	    for (SysYParser.ConstExpContext exp : ctx.constExp()) {
+		formattedCode.append("[");
+		visit(exp);
+		formattedCode.append("]");
+	    }
+	    
+	    formattedCode.append(" = ");
+	    visit(ctx.constInitVal()); // 处理常量初始值
+	    return null;
+	}
+
+	@Override
+	public Void visitConstInitVal(SysYParser.ConstInitValContext ctx) {
+	    if (ctx.constExp() != null) {
+		visit(ctx.constExp());
+	    } else {
+		formattedCode.append("{");
+		boolean first = true;
+		for (SysYParser.ConstInitValContext val : ctx.constInitVal()) {
+		    if (!first) {
+		        formattedCode.append(", ");
+		    }
+		    visit(val);
+		    first = false;
+		}
+		formattedCode.append("}");
+	    }
+	    return null;
+	}
         // 处理无初始化的变量定义
         @Override
         public Void visitVarDefNoInit(SysYParser.VarDefNoInitContext ctx) {
