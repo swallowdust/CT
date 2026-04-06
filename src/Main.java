@@ -209,7 +209,7 @@ public class Main {
             return null;
         }
         
-        @Override
+
         public Void visitVarDef(SysYParser.VarDefContext ctx) {
             formattedCode.append(ctx.IDENT().getText());
             
@@ -228,7 +228,7 @@ public class Main {
             return null;
         }
         
-        @Override
+
         public Void visitStmt(SysYParser.StmtContext ctx) {
             // 处理赋值语句
             if (ctx.assignStmt() != null) {
@@ -290,7 +290,7 @@ public class Main {
             return null;
         }
         
-        @Override
+
         public Void visitAddExp(SysYParser.AddExpContext ctx) {
             if (ctx.addExp() != null) {
                 visit(ctx.addExp());
@@ -302,7 +302,7 @@ public class Main {
             return null;
         }
         
-        @Override
+
         public Void visitUnaryExp(SysYParser.UnaryExpContext ctx) {
             if (ctx.unaryOp() != null) {
                 formattedCode.append(ctx.unaryOp().getText());
