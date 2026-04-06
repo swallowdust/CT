@@ -385,6 +385,77 @@ public class Main {
             return null;
         }
         
+        @Override
+        public Void visitMulExpr(SysYParser.MulExprContext ctx) {
+            visit(ctx.mulExp());
+            if (ctx.MUL() != null) {
+                formattedCode.append(" * ");
+            } else if (ctx.DIV() != null) {
+                formattedCode.append(" / ");
+            } else if (ctx.MOD() != null) {
+                formattedCode.append(" % ");
+            }
+            visit(ctx.unaryExp());
+            return null;
+        }
+        
+        @Override
+        public Void visitLAndExpr(SysYParser.LAndExprContext ctx) {
+            visit(ctx.lAndExp());
+            formattedCode.append(" && ");
+            visit(ctx.eqExp());
+            return null;
+        }
+        
+        @Override
+        public Void visitLOrExpr(SysYParser.LOrExprContext ctx) {
+            visit(ctx.lOrExp());
+            formattedCode.append(" || ");
+            visit(ctx.lAndExp());
+            return null;
+        }
+        
+        @Override
+        public Void visitRelExpr(SysYParser.RelExprContext ctx) {
+            visit(ctx.relExp());
+            if (ctx.LT() != null) {
+                formattedCode.append(" < ");
+            } else if (ctx.GT() != null) {
+                formattedCode.append(" > ");
+            } else if (ctx.LE() != null) {
+                formattedCode.append(" <= ");
+            } else if (ctx.GE() != null) {
+                formattedCode.append(" >= ");
+            }
+            visit(ctx.addExp());
+            return null;
+        }
+        
+        @Override
+        public Void visitEqExpr(SysYParser.EqExprContext ctx) {
+            visit(ctx.eqExp());
+            if (ctx.EQ() != null) {
+                formattedCode.append(" == ");
+            } else if (ctx.NEQ() != null) {
+                formattedCode.append(" != ");
+            }
+            visit(ctx.relExp());
+            return null;
+        }
+        
+        @Override
+        public Void visitUnaryExpr(SysYParser.UnaryExprContext ctx) {
+            if (ctx.unaryOp() != null) {
+                formattedCode.append(ctx.unaryOp().getText());
+                // 在!运算符后添加空格
+                if (ctx.unaryOp().NOT() != null) {
+                    formattedCode.append(" ");
+                }
+            }
+            visit(ctx.unaryExp());
+            return null;
+        }
+        
         // 处理一元表达式
         @Override
         public Void visitUnaryExpr(SysYParser.UnaryExprContext ctx) {
