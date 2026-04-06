@@ -542,6 +542,15 @@ public class Main {
 	    }
 	    return null;
 	}
+	@Override
+	public Void visitFuncType(SysYParser.FuncTypeContext ctx) {
+	    if (ctx.VOID() != null) {
+		formattedCode.append("void");
+	    } else if (ctx.INT() != null) {
+		formattedCode.append("int");
+	    }
+	    return null;
+	}
 	
 	@Override
 	public Void visitFuncRParams(SysYParser.FuncRParamsContext ctx) {
