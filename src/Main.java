@@ -110,7 +110,6 @@ public class Main {
         }
     }
     
-    // 代码格式化访问器（Lab2新增） - 简化版本
     public static class CodeFormatter extends SysYParserBaseVisitor<Void> {
         private final StringBuilder formattedCode = new StringBuilder();
         private int indentLevel = 0;
@@ -149,13 +148,19 @@ public class Main {
         @Override
         public Void visitFuncDef(SysYParser.FuncDefContext ctx) {
             addIndent();
-            if (ctx.funcType() != null) visit(ctx.funcType());
-            formattedCode.append(" ");
-            if (ctx.IDENT() != null) formattedCode.append(ctx.IDENT().getText());
+            // 直接输出函数类型文本
+            if (ctx.funcType() != null) {
+                formattedCode.append(ctx.funcType().getText()).append(" ");
+            }
+            if (ctx.IDENT() != null) {
+                formattedCode.append(ctx.IDENT().getText());
+            }
             formattedCode.append("(");
-            if (ctx.funcFParams() != null) visit(ctx.funcFParams());
+            if (ctx.funcFParams() != null) {
+                visit(ctx.funcFParams());
+            }
             formattedCode.append(") ");
-            if (ctx.block() != null) visit(ctx.block());
+            visit(ctx.block()); // 访问函数体
             return null;
         }
         
@@ -167,7 +172,7 @@ public class Main {
             
             for (SysYParser.BlockItemContext item : ctx.blockItem()) {
                 addIndent();
-                visit(item);
+                visit(item); // 递归访问块内项
                 addNewLine();
             }
             
@@ -187,48 +192,148 @@ public class Main {
             return null;
         }
         
+        @Override
+        public Void visitVarDecl(SysYParser.VarDeclContext ctx) {
+            visit(ctx.bType());
+            formattedCode.append(" ");
+            
+            boolean first = true;
+            for (SysYParser.VarDefContext varDef : ctx.varDef()) {
+                if (!first) {
+                    formattedCode.append(", ");
+                }
+                visit(varDef);
+                first = false;
+            }
+            formattedCode.append(";");
+            return null;
+        }
+        
+        @Override
+        public Void visitVarDef(SysYParser.VarDefContext ctx) {
+            formattedCode.append(ctx.IDENT().getText());
+            
+            // 处理数组维度
+            for (SysYParser.ConstExpContext exp : ctx.constExp()) {
+                formattedCode.append("[");
+                visit(exp);
+                formattedCode.append("]");
+            }
+            
+            // 处理初始化
+            if (ctx.ASSIGN() != null) {
+                formattedCode.append(" = ");
+                visit(ctx.initVal());
+            }
+            return null;
+        }
+        
+        @Override
         public Void visitStmt(SysYParser.StmtContext ctx) {
             // 处理赋值语句
-            if (ctx.getChildCount() >= 3 && 
-                ctx.getChild(0) instanceof SysYParser.LValContext &&
-                ctx.getChild(1) != null && "=".equals(ctx.getChild(1).getText())) {
-                visit(ctx.getChild(0));
-                formattedCode.append(" = ");
-                visit(ctx.getChild(2));
+            if (ctx.assignStmt() != null) {
+                visit(ctx.assignStmt());
                 formattedCode.append(";");
             }
+            // 处理表达式语句
+            else if (ctx.expStmt() != null) {
+                if (ctx.expStmt().exp() != null) {
+                    visit(ctx.expStmt().exp());
+                }
+                formattedCode.append(";");
+            }
+            // 处理块语句
+            else if (ctx.blockStmt() != null) {
+                visit(ctx.blockStmt().block());
+            }
             // 处理if语句
-            else if (ctx.getChildCount() >= 5 && "if".equals(ctx.getChild(0).getText())) {
+            else if (ctx.ifStmt() != null) {
                 formattedCode.append("if (");
-                visit(ctx.getChild(2));
+                visit(ctx.ifStmt().cond());
                 formattedCode.append(") ");
-                visit(ctx.getChild(4));
-                if (ctx.getChildCount() > 6 && "else".equals(ctx.getChild(5).getText())) {
+                visit(ctx.ifStmt().stmt(0));
+                if (ctx.ifStmt().ELSE() != null) {
                     formattedCode.append(" else ");
-                    visit(ctx.getChild(6));
+                    visit(ctx.ifStmt().stmt(1));
                 }
             }
             // 处理while语句
-            else if (ctx.getChildCount() >= 5 && "while".equals(ctx.getChild(0).getText())) {
+            else if (ctx.whileStmt() != null) {
                 formattedCode.append("while (");
-                visit(ctx.getChild(2));
+                visit(ctx.whileStmt().cond());
                 formattedCode.append(") ");
-                visit(ctx.getChild(4));
+                visit(ctx.whileStmt().stmt());
+            }
+            // 处理break语句
+            else if (ctx.breakStmt() != null) {
+                formattedCode.append("break;");
+            }
+            // 处理continue语句
+            else if (ctx.continueStmt() != null) {
+                formattedCode.append("continue;");
             }
             // 处理return语句
-            else if (ctx.getChildCount() >= 2 && "return".equals(ctx.getChild(0).getText())) {
+            else if (ctx.returnStmt() != null) {
                 formattedCode.append("return");
-                if (ctx.getChildCount() > 2) {
+                if (ctx.returnStmt().exp() != null) {
                     formattedCode.append(" ");
-                    visit(ctx.getChild(1));
+                    visit(ctx.returnStmt().exp());
                 }
                 formattedCode.append(";");
             }
-            // 其他语句
-            else {
-                for (int i = 0; i < ctx.getChildCount(); i++) {
-                    visit(ctx.getChild(i));
-                }
+            return null;
+        }
+        
+        @Override
+        public Void visitExp(SysYParser.ExpContext ctx) {
+            visit(ctx.addExp());
+            return null;
+        }
+        
+        @Override
+        public Void visitAddExp(SysYParser.AddExpContext ctx) {
+            if (ctx.addExp() != null) {
+                visit(ctx.addExp());
+                formattedCode.append(" ").append(ctx.getChild(1).getText()).append(" ");
+                visit(ctx.mulExp());
+            } else {
+                visit(ctx.mulExp());
+            }
+            return null;
+        }
+        
+        @Override
+        public Void visitUnaryExp(SysYParser.UnaryExpContext ctx) {
+            if (ctx.unaryOp() != null) {
+                formattedCode.append(ctx.unaryOp().getText());
+                visit(ctx.unaryExp());
+            } else {
+                visit(ctx.primaryExp());
+            }
+            return null;
+        }
+        
+        @Override
+        public Void visitPrimaryExp(SysYParser.PrimaryExpContext ctx) {
+            if (ctx.exp() != null) {
+                formattedCode.append("(");
+                visit(ctx.exp());
+                formattedCode.append(")");
+            } else if (ctx.lVal() != null) {
+                visit(ctx.lVal());
+            } else if (ctx.INT_CONST() != null) {
+                formattedCode.append(ctx.INT_CONST().getText());
+            }
+            return null;
+        }
+        
+        @Override
+        public Void visitLVal(SysYParser.LValContext ctx) {
+            formattedCode.append(ctx.IDENT().getText());
+            for (SysYParser.ExpContext exp : ctx.exp()) {
+                formattedCode.append("[");
+                visit(exp);
+                formattedCode.append("]");
             }
             return null;
         }
