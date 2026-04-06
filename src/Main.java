@@ -516,7 +516,7 @@ public class Main {
 	    formattedCode.append(ctx.IDENT().getText());
 	    
 	    // 处理数组维度
-	    if (ctx.L_BRACKT() != null) {
+	    if (ctx.L_BRACKET() != null) {
 		// 如果是数组，输出第一维的[]
 		formattedCode.append("[]");
 		// 处理后续维度（如果有）
