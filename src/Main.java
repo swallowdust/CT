@@ -210,54 +210,46 @@ public class Main {
         }
         
         // 处理void关键字
-        @Override
         public Void visitVoid(SysYParser.VoidContext ctx) {
             formattedCode.append("void");
             return null;
         }
 
         // 处理const关键字
-        @Override
         public Void visitConst(SysYParser.ConstContext ctx) {
             formattedCode.append("const");
             return null;
         }
 
         // 处理if关键字
-        @Override
         public Void visitIf(SysYParser.IfContext ctx) {
             formattedCode.append("if");
             return null;
         }
 
         // 处理while关键字
-        @Override
         public Void visitWhile(SysYParser.WhileContext ctx) {
             formattedCode.append("while");
             return null;
         }
 
         // 处理return关键字
-        @Override
         public Void visitReturn(SysYParser.ReturnContext ctx) {
             formattedCode.append("return");
             return null;
         }
 
         // 处理其他关键字...
-        @Override
         public Void visitInt(SysYParser.IntContext ctx) {
             formattedCode.append("int");
             return null;
         }
 
-        @Override
         public Void visitBreak(SysYParser.BreakContext ctx) {
             formattedCode.append("break");
             return null;
         }
 
-        @Override
         public Void visitContinue(SysYParser.ContinueContext ctx) {
             formattedCode.append("continue");
             return null;
