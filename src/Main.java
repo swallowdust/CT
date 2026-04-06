@@ -209,63 +209,6 @@ public class Main {
             return null;
         }
         
-        // 处理void关键字
-        public Void visitVoid(SysYParser.VoidContext ctx) {
-            formattedCode.append("void");
-            return null;
-        }
-
-        // 处理const关键字
-        public Void visitConst(SysYParser.ConstContext ctx) {
-            formattedCode.append("const");
-            return null;
-        }
-
-        // 处理if关键字
-        public Void visitIf(SysYParser.IfContext ctx) {
-            formattedCode.append("if");
-            return null;
-        }
-
-        // 处理while关键字
-        public Void visitWhile(SysYParser.WhileContext ctx) {
-            formattedCode.append("while");
-            return null;
-        }
-
-        // 处理return关键字
-        public Void visitReturn(SysYParser.ReturnContext ctx) {
-            formattedCode.append("return");
-            return null;
-        }
-
-        // 处理其他关键字...
-        public Void visitInt(SysYParser.IntContext ctx) {
-            formattedCode.append("int");
-            return null;
-        }
-
-        public Void visitBreak(SysYParser.BreakContext ctx) {
-            formattedCode.append("break");
-            return null;
-        }
-
-        public Void visitContinue(SysYParser.ContinueContext ctx) {
-            formattedCode.append("continue");
-            return null;
-        }
-
-        // 处理运算符
-        public Void visitPlus(SysYParser.PlusContext ctx) {
-            formattedCode.append("+");
-            return null;
-        }
-
-        public Void visitMinus(SysYParser.MinusContext ctx) {
-            formattedCode.append("-");
-            return null;
-        }
-        
         // 处理无初始化的变量定义
         @Override
         public Void visitVarDefNoInit(SysYParser.VarDefNoInitContext ctx) {
@@ -441,5 +384,12 @@ public class Main {
             }
             return null;
         }
+        
+        @Override
+	public Void visitBType(SysYParser.BTypeContext ctx) {
+	    // 直接输出"int"关键字
+	    formattedCode.append("int");
+	    return null;
+	}
     }
 }
