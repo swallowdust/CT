@@ -516,7 +516,7 @@ public class Main {
 	    formattedCode.append(ctx.IDENT().getText());
 	    
 	    // 处理数组维度
-	    if (ctx.L_BRACKT() != null) {
+	    if (ctx.L_BRACKET() != null) {
 		formattedCode.append("[]");
 		for (SysYParser.ExpContext exp : ctx.exp()) {
 		    formattedCode.append("[");
