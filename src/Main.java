@@ -234,28 +234,5 @@ public class Main {
             }
             return null;
         }
-        
-        // 默认处理：直接输出文本
-        @Override
-        public Void visitTerminal(TerminalNode node) {
-            String text = node.getText();
-            if (!text.equals("<EOF>")) {
-                formattedCode.append(text);
-                // 在特定token后添加空格
-                if (text.equals(";") || text.equals(",") || text.equals(")") || 
-                    text.equals("]") || text.equals("}")) {
-                    formattedCode.append(" ");
-                } else if (text.equals("(") || text.equals("[") || text.equals("{")) {
-                    // 左括号前已添加空格
-                } else if (text.equals("=") || text.equals("+") || text.equals("-") || 
-                           text.equals("*") || text.equals("/") || text.equals("%") ||
-                           text.equals("<") || text.equals(">") || text.equals("<=") || 
-                           text.equals(">=") || text.equals("==") || text.equals("!=") ||
-                           text.equals("&&") || text.equals("||")) {
-                    formattedCode.append(" ");
-                }
-            }
-            return null;
-        }
     }
 }

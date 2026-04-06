@@ -15,13 +15,6 @@ public <T> T visit(ParseTree tree) {
 }
 }
 
-tokens {
-    Ident, L_BRACKT, R_BRACKT, Number,
-    ADD, SUB, MUL, DIV, MOD,
-    EQ, NEQ, LT, GT, LE, GE,
-    AND, OR, NOT
-}
-
 /* 编译单元 */
 compUnit
     : (decl | funcDef)* EOF
