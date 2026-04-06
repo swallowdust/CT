@@ -1,6 +1,12 @@
 parser grammar SysYParser;
+options { tokenVocab=SysYLexer; }
 
-options { tokenVocab = SysYLexer; } // 与Lab1的词法分析器关联
+tokens {
+    Ident, L_BRACKT, R_BRACKT, Number,
+    ADD, SUB, MUL, DIV, MOD,
+    EQ, NEQ, LT, GT, LE, GE,
+    AND, OR, NOT
+}
 
 /* 编译单元 */
 compUnit
