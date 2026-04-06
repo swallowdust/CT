@@ -515,10 +515,12 @@ public class Main {
 	    // 输出参数名
 	    formattedCode.append(ctx.IDENT().getText());
 	    
-	    // 处理数组维度
-	    if (ctx.L_BRACKET() != null) {
-		// 如果是数组，输出第一维的[]
+	    // 检查是否是数组参数
+	    if (ctx.getChildCount() > 2) {
+		// 处理数组维度
+		// 第一维是空维度（[]）
 		formattedCode.append("[]");
+		
 		// 处理后续维度（如果有）
 		for (SysYParser.ExpContext exp : ctx.exp()) {
 		    formattedCode.append("[");
@@ -528,7 +530,6 @@ public class Main {
 	    }
 	    return null;
 	}
-
 	@Override
 	public Void visitFuncFParams(SysYParser.FuncFParamsContext ctx) {
 	    boolean first = true;
