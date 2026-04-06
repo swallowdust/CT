@@ -256,13 +256,11 @@ public class Main {
         }
 
         // 处理运算符
-        @Override
         public Void visitPlus(SysYParser.PlusContext ctx) {
             formattedCode.append("+");
             return null;
         }
 
-        @Override
         public Void visitMinus(SysYParser.MinusContext ctx) {
             formattedCode.append("-");
             return null;
