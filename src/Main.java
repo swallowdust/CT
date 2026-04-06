@@ -152,7 +152,7 @@ public class Main {
             addIndent();
             if (ctx.funcType() != null) visit(ctx.funcType());
             formattedCode.append(" ");
-            if (ctx.IDENT() != null) formattedCode.append(ctx.Ident().getText());
+            if (ctx.IDENT() != null) formattedCode.append(ctx.IDENT().getText());
             formattedCode.append("(");
             if (ctx.funcFParams() != null) visit(ctx.funcFParams());
             formattedCode.append(") ");
