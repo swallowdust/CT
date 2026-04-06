@@ -188,7 +188,6 @@ public class Main {
             return null;
         }
         
-        @Override
         public Void visitStmt(SysYParser.StmtContext ctx) {
             // 处理赋值语句
             if (ctx.getChildCount() >= 3 && 

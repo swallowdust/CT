@@ -8,13 +8,6 @@ options {
 import org.antlr.v4.runtime.tree.*;
 }
 
-@members {
-@Override
-public <T> T visit(ParseTree tree) {
-    return super.visit(tree);
-}
-}
-
 /* 编译单元 */
 compUnit
     : (decl | funcDef)* EOF
@@ -38,7 +31,7 @@ bType
 
 /* 常量定义 */
 constDef
-    : Ident (L_BRACKT constExp R_BRACKT)* ASSIGN constInitVal
+    : IDENT (L_BRACKET constExp R_BRACKET)* ASSIGN constInitVal
     ;
 
 /* 常量初值 */
@@ -54,8 +47,8 @@ varDecl
 
 /* 变量定义 */
 varDef
-    : Ident (L_BRACKT constExp R_BRACKT)*                          # varDefNoInit
-    | Ident (L_BRACKT constExp R_BRACKT)* ASSIGN initVal          # varDefInit
+    : IDENT (L_BRACKET constExp R_BRACKET)*                          # varDefNoInit
+    | IDENT (L_BRACKET constExp R_BRACKET)* ASSIGN initVal          # varDefInit
     ;
 
 /* 变量初值 */
@@ -66,7 +59,7 @@ initVal
 
 /* 函数定义 */
 funcDef
-    : funcType Ident L_PAREN funcFParams? R_PAREN block
+    : funcType IDENT L_PAREN funcFParams? R_PAREN block
     ;
 
 /* 函数类型 */
@@ -82,7 +75,7 @@ funcFParams
 
 /* 函数形参 */
 funcFParam
-    : bType Ident (L_BRACKT R_BRACKT (L_BRACKT exp R_BRACKT)*)?
+    : bType IDENT (L_BRACKET R_BRACKET (L_BRACKET exp R_BRACKET)*)?
     ;
 
 /* 语句块 */
@@ -120,27 +113,27 @@ cond
 
 /* 左值表达式 */
 lVal
-    : Ident (L_BRACKT exp R_BRACKT)*
+    : IDENT (L_BRACKET exp R_BRACKET)*
     ;
 
 /* 基本表达式 */
 primaryExp
     : L_PAREN exp R_PAREN
     | lVal
-    | Number
+    | INT_CONST
     ;
 
 /* 一元表达式 */
 unaryExp
     : primaryExp                                                  # primaryExpr
-    | Ident L_PAREN funcRParams? R_PAREN                          # funcCall
+    | IDENT L_PAREN funcRParams? R_PAREN                          # funcCall
     | unaryOp unaryExp                                            # unaryExpr
     ;
 
 /* 单目运算符 */
 unaryOp
-    : ADD
-    | SUB
+    : PLUS
+    | MINUS
     | NOT
     ;
 
@@ -158,7 +151,7 @@ mulExp
 /* 加减表达式 */
 addExp
     : mulExp                                                      # mulToAdd
-    | addExp (ADD | SUB) mulExp                                   # addExpr
+    | addExp (PLUS | MINUS) mulExp                                # addExpr
     ;
 
 /* 关系表达式 */
@@ -189,5 +182,3 @@ lOrExp
 constExp
     : addExp
     ;
-    
-
