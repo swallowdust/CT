@@ -209,78 +209,106 @@ public class Main {
             return null;
         }
         
-
-        public Void visitVarDef(SysYParser.VarDefContext ctx) {
+        // 处理无初始化的变量定义
+        @Override
+        public Void visitVarDefNoInit(SysYParser.VarDefNoInitContext ctx) {
             formattedCode.append(ctx.IDENT().getText());
-            
-            // 处理数组维度
             for (SysYParser.ConstExpContext exp : ctx.constExp()) {
                 formattedCode.append("[");
                 visit(exp);
                 formattedCode.append("]");
             }
-            
-            // 处理初始化
-            if (ctx.ASSIGN() != null) {
-                formattedCode.append(" = ");
-                visit(ctx.initVal());
+            return null;
+        }
+        
+        // 处理有初始化的变量定义
+        @Override
+        public Void visitVarDefInit(SysYParser.VarDefInitContext ctx) {
+            formattedCode.append(ctx.IDENT().getText());
+            for (SysYParser.ConstExpContext exp : ctx.constExp()) {
+                formattedCode.append("[");
+                visit(exp);
+                formattedCode.append("]");
+            }
+            formattedCode.append(" = ");
+            visit(ctx.initVal());
+            return null;
+        }
+        
+        // 处理赋值语句
+        @Override
+        public Void visitAssignStmt(SysYParser.AssignStmtContext ctx) {
+            visit(ctx.lVal());
+            formattedCode.append(" = ");
+            visit(ctx.exp());
+            formattedCode.append(";");
+            return null;
+        }
+        
+        // 处理表达式语句
+        @Override
+        public Void visitExpStmt(SysYParser.ExpStmtContext ctx) {
+            if (ctx.exp() != null) {
+                visit(ctx.exp());
+            }
+            formattedCode.append(";");
+            return null;
+        }
+        
+        // 处理块语句
+        @Override
+        public Void visitBlockStmt(SysYParser.BlockStmtContext ctx) {
+            visit(ctx.block());
+            return null;
+        }
+        
+        // 处理if语句
+        @Override
+        public Void visitIfStmt(SysYParser.IfStmtContext ctx) {
+            formattedCode.append("if (");
+            visit(ctx.cond());
+            formattedCode.append(") ");
+            visit(ctx.stmt(0));
+            if (ctx.ELSE() != null) {
+                formattedCode.append(" else ");
+                visit(ctx.stmt(1));
             }
             return null;
         }
         
-
-        public Void visitStmt(SysYParser.StmtContext ctx) {
-            // 处理赋值语句
-            if (ctx.assignStmt() != null) {
-                visit(ctx.assignStmt());
-                formattedCode.append(";");
+        // 处理while语句
+        @Override
+        public Void visitWhileStmt(SysYParser.WhileStmtContext ctx) {
+            formattedCode.append("while (");
+            visit(ctx.cond());
+            formattedCode.append(") ");
+            visit(ctx.stmt());
+            return null;
+        }
+        
+        // 处理break语句
+        @Override
+        public Void visitBreakStmt(SysYParser.BreakStmtContext ctx) {
+            formattedCode.append("break;");
+            return null;
+        }
+        
+        // 处理continue语句
+        @Override
+        public Void visitContinueStmt(SysYParser.ContinueStmtContext ctx) {
+            formattedCode.append("continue;");
+            return null;
+        }
+        
+        // 处理return语句
+        @Override
+        public Void visitReturnStmt(SysYParser.ReturnStmtContext ctx) {
+            formattedCode.append("return");
+            if (ctx.exp() != null) {
+                formattedCode.append(" ");
+                visit(ctx.exp());
             }
-            // 处理表达式语句
-            else if (ctx.expStmt() != null) {
-                if (ctx.expStmt().exp() != null) {
-                    visit(ctx.expStmt().exp());
-                }
-                formattedCode.append(";");
-            }
-            // 处理块语句
-            else if (ctx.blockStmt() != null) {
-                visit(ctx.blockStmt().block());
-            }
-            // 处理if语句
-            else if (ctx.ifStmt() != null) {
-                formattedCode.append("if (");
-                visit(ctx.ifStmt().cond());
-                formattedCode.append(") ");
-                visit(ctx.ifStmt().stmt(0));
-                if (ctx.ifStmt().ELSE() != null) {
-                    formattedCode.append(" else ");
-                    visit(ctx.ifStmt().stmt(1));
-                }
-            }
-            // 处理while语句
-            else if (ctx.whileStmt() != null) {
-                formattedCode.append("while (");
-                visit(ctx.whileStmt().cond());
-                formattedCode.append(") ");
-                visit(ctx.whileStmt().stmt());
-            }
-            // 处理break语句
-            else if (ctx.breakStmt() != null) {
-                formattedCode.append("break;");
-            }
-            // 处理continue语句
-            else if (ctx.continueStmt() != null) {
-                formattedCode.append("continue;");
-            }
-            // 处理return语句
-            else if (ctx.returnStmt() != null) {
-                formattedCode.append("return");
-                if (ctx.returnStmt().exp() != null) {
-                    formattedCode.append(" ");
-                    visit(ctx.returnStmt().exp());
-                }
-                formattedCode.append(";");
-            }
+            formattedCode.append(";");
             return null;
         }
         
@@ -290,26 +318,45 @@ public class Main {
             return null;
         }
         
-
-        public Void visitAddExp(SysYParser.AddExpContext ctx) {
-            if (ctx.addExp() != null) {
-                visit(ctx.addExp());
-                formattedCode.append(" ").append(ctx.getChild(1).getText()).append(" ");
-                visit(ctx.mulExp());
-            } else {
-                visit(ctx.mulExp());
-            }
+        // 处理加法表达式
+        @Override
+        public Void visitAddExpr(SysYParser.AddExprContext ctx) {
+            visit(ctx.addExp());
+            formattedCode.append(" ").append(ctx.getChild(1).getText()).append(" ");
+            visit(ctx.mulExp());
             return null;
         }
         
-
-        public Void visitUnaryExp(SysYParser.UnaryExpContext ctx) {
-            if (ctx.unaryOp() != null) {
-                formattedCode.append(ctx.unaryOp().getText());
-                visit(ctx.unaryExp());
-            } else {
-                visit(ctx.primaryExp());
+        // 处理乘法到加法的转换
+        @Override
+        public Void visitMulToAdd(SysYParser.MulToAddContext ctx) {
+            visit(ctx.mulExp());
+            return null;
+        }
+        
+        // 处理一元表达式
+        @Override
+        public Void visitUnaryExpr(SysYParser.UnaryExprContext ctx) {
+            formattedCode.append(ctx.unaryOp().getText());
+            visit(ctx.unaryExp());
+            return null;
+        }
+        
+        // 处理函数调用
+        @Override
+        public Void visitFuncCall(SysYParser.FuncCallContext ctx) {
+            formattedCode.append(ctx.IDENT().getText()).append("(");
+            if (ctx.funcRParams() != null) {
+                visit(ctx.funcRParams());
             }
+            formattedCode.append(")");
+            return null;
+        }
+        
+        // 处理基本表达式
+        @Override
+        public Void visitPrimaryExpr(SysYParser.PrimaryExprContext ctx) {
+            visit(ctx.primaryExp());
             return null;
         }
         
