@@ -447,10 +447,6 @@ public class Main {
         public Void visitUnaryExpr(SysYParser.UnaryExprContext ctx) {
             if (ctx.unaryOp() != null) {
                 formattedCode.append(ctx.unaryOp().getText());
-                // 在!运算符后添加空格
-                if (ctx.unaryOp().NOT() != null) {
-                    formattedCode.append(" ");
-                }
             }
             visit(ctx.unaryExp());
             return null;
