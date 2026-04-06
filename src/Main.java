@@ -322,11 +322,25 @@ public class Main {
         public Void visitIfStmt(SysYParser.IfStmtContext ctx) {
             formattedCode.append("if (");
             visit(ctx.cond());
-            formattedCode.append(") ");
+            formattedCode.append(")");
+            
+            // 处理if分支
+            addNewLine();
+            indentLevel++;
+            addIndent();
             visit(ctx.stmt(0));
+            indentLevel--;
+            
+            // 处理else分支
             if (ctx.ELSE() != null) {
-                formattedCode.append(" else ");
+                addNewLine();
+                addIndent();
+                formattedCode.append("else");
+                addNewLine();
+                indentLevel++;
+                addIndent();
                 visit(ctx.stmt(1));
+                indentLevel--;
             }
             return null;
         }
@@ -336,8 +350,14 @@ public class Main {
         public Void visitWhileStmt(SysYParser.WhileStmtContext ctx) {
             formattedCode.append("while (");
             visit(ctx.cond());
-            formattedCode.append(") ");
+            formattedCode.append(")");
+            
+            // 处理循环体
+            addNewLine();
+            indentLevel++;
+            addIndent();
             visit(ctx.stmt());
+            indentLevel--;
             return null;
         }
         
