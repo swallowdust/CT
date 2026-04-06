@@ -336,8 +336,14 @@ public class Main {
         public Void visitWhileStmt(SysYParser.WhileStmtContext ctx) {
             formattedCode.append("while (");
             visit(ctx.cond());
-            formattedCode.append(") ");
+            formattedCode.append(")");
+            
+            // 处理循环体
+            addNewLine();
+            indentLevel++;
+            addIndent();
             visit(ctx.stmt());
+            indentLevel--;
             return null;
         }
         
