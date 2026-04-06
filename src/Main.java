@@ -70,7 +70,7 @@ public class Main {
                 int stop = start;
                 errorText = input.getText(Interval.of(start, stop));
             }
-            System.err.println("Error type A at Line " + line + ": Mysterious character \"" + errorText + "\".");
+            System.err.println("Error type B at Line " + line + ":Mysterious character \"" + 		errorText + "\".");
         }
         
         public boolean hasError() {
@@ -98,8 +98,7 @@ public class Main {
             if (offendingSymbol instanceof Token) {
                 errorText = ((Token)offendingSymbol).getText();
             }
-            System.out.println("Syntax error at line " + line + ":" + charPositionInLine + 
-                              " - " + msg + " near '" + errorText + "'");
+            System.err.println("Error type B at Line " + line + ":Mysterious character \"" + 		errorText + "\".");
         }
         
         public boolean hasError() {
