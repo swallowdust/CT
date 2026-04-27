@@ -104,23 +104,27 @@ public class TypeCheckVisitor extends SysYParserBaseVisitor<Type> {
     }
     
     private Type processFuncParam(SysYParser.FuncFParamContext ctx) {
-        if (ctx.L_BRACKET() == null || ctx.L_BRACKET().isEmpty()) {
+        if (ctx.getChildCount() == 2) { // bType IDENT
             return new IntType();
         } else {
             // 数组参数
             List<Integer> dims = new ArrayList<>();
             // 第一对括号为空
             dims.add(0);
-            // 处理后续维度
-            for (SysYParser.ExpContext exp : ctx.exp()) {
-                // 尝试计算表达式值
-                try {
-                    dims.add(evaluateConstExp(exp));
-                } catch (Exception e) {
-                    // 报告错误
-                    errorReporter.reportError(OP_MISMATCH, exp.getStart().getLine(), 
-                        "Constant expression expected");
-                    dims.add(0);
+            
+            // 处理后续维度（exp列表）
+            for (int i = 4; i < ctx.getChildCount(); i += 3) { // 跳过L_BRACKET, R_BRACKET
+                if (ctx.getChild(i) instanceof SysYParser.ExpContext) {
+                    SysYParser.ExpContext exp = (SysYParser.ExpContext) ctx.getChild(i);
+                    // 尝试计算表达式值
+                    try {
+                        dims.add(evaluateConstExp(exp));
+                    } catch (Exception e) {
+                        // 报告错误
+                        errorReporter.reportError(OP_MISMATCH, exp.getStart().getLine(), 
+                            "Constant expression expected");
+                        dims.add(0);
+                    }
                 }
             }
             return new ArrayType(new IntType(), dims);
@@ -147,14 +151,33 @@ public class TypeCheckVisitor extends SysYParserBaseVisitor<Type> {
     
     private void processVarDef(SysYParser.VarDefContext ctx) {
         // 获取变量名和行号
-        String varName = ctx.IDENT().getText();
-        int line = ctx.IDENT().getSymbol().getLine();
+        String varName = "";
+        int line = 1;
+        
+        // 根据上下文类型获取IDENT
+        if (ctx instanceof SysYParser.VarDefNoInitContext) {
+            varName = ((SysYParser.VarDefNoInitContext)ctx).IDENT().getText();
+            line = ((SysYParser.VarDefNoInitContext)ctx).IDENT().getSymbol().getLine();
+        } else if (ctx instanceof SysYParser.VarDefInitContext) {
+            varName = ((SysYParser.VarDefInitContext)ctx).IDENT().getText();
+            line = ((SysYParser.VarDefInitContext)ctx).IDENT().getSymbol().getLine();
+        }
         
         // 确定变量类型
         Type varType = new IntType();
-        if (ctx.constExp() != null && !ctx.constExp().isEmpty()) {
+        List<SysYParser.ConstExpContext> constExps = new ArrayList<>();
+        
+        // 收集所有constExp
+        for (int i = 0; i < ctx.getChildCount(); i++) {
+            ParseTree child = ctx.getChild(i);
+            if (child instanceof SysYParser.ConstExpContext) {
+                constExps.add((SysYParser.ConstExpContext) child);
+            }
+        }
+        
+        if (!constExps.isEmpty()) {
             List<Integer> dims = new ArrayList<>();
-            for (SysYParser.ConstExpContext exp : ctx.constExp()) {
+            for (SysYParser.ConstExpContext exp : constExps) {
                 dims.add(evaluateConstExp(exp));
             }
             varType = new ArrayType(new IntType(), dims);
@@ -369,13 +392,9 @@ public class TypeCheckVisitor extends SysYParserBaseVisitor<Type> {
         return null;
     }
     
-    // 表达式相关方法
+    // 加法表达式（有两个备选分支：addExpr和mulToAdd）
     @Override
-    public Type visitAddExp(SysYParser.AddExpContext ctx) {
-        if (ctx.addExp() == null) {
-            return visit(ctx.mulExp());
-        }
-        
+    public Type visitAddExpr(SysYParser.AddExprContext ctx) {
         Type left = visit(ctx.addExp());
         Type right = visit(ctx.mulExp());
         
@@ -390,11 +409,13 @@ public class TypeCheckVisitor extends SysYParserBaseVisitor<Type> {
     }
     
     @Override
-    public Type visitMulExp(SysYParser.MulExpContext ctx) {
-        if (ctx.mulExp() == null) {
-            return visit(ctx.unaryExp());
-        }
-        
+    public Type visitMulToAdd(SysYParser.MulToAddContext ctx) {
+        return visit(ctx.mulExp());
+    }
+    
+    // 乘法表达式
+    @Override
+    public Type visitMulExpr(SysYParser.MulExprContext ctx) {
         Type left = visit(ctx.mulExp());
         Type right = visit(ctx.unaryExp());
         
@@ -409,11 +430,13 @@ public class TypeCheckVisitor extends SysYParserBaseVisitor<Type> {
     }
     
     @Override
-    public Type visitRelExp(SysYParser.RelExpContext ctx) {
-        if (ctx.relExp() == null) {
-            return visit(ctx.addExp());
-        }
-        
+    public Type visitUnaryToMul(SysYParser.UnaryToMulContext ctx) {
+        return visit(ctx.unaryExp());
+    }
+    
+    // 关系表达式
+    @Override
+    public Type visitRelExpr(SysYParser.RelExprContext ctx) {
         Type left = visit(ctx.relExp());
         Type right = visit(ctx.addExp());
         
@@ -428,11 +451,13 @@ public class TypeCheckVisitor extends SysYParserBaseVisitor<Type> {
     }
     
     @Override
-    public Type visitEqExp(SysYParser.EqExpContext ctx) {
-        if (ctx.eqExp() == null) {
-            return visit(ctx.relExp());
-        }
-        
+    public Type visitAddToRel(SysYParser.AddToRelContext ctx) {
+        return visit(ctx.addExp());
+    }
+    
+    // 相等性表达式
+    @Override
+    public Type visitEqExpr(SysYParser.EqExprContext ctx) {
         Type left = visit(ctx.eqExp());
         Type right = visit(ctx.relExp());
         
@@ -447,11 +472,13 @@ public class TypeCheckVisitor extends SysYParserBaseVisitor<Type> {
     }
     
     @Override
-    public Type visitLAndExp(SysYParser.LAndExpContext ctx) {
-        if (ctx.lAndExp() == null) {
-            return visit(ctx.eqExp());
-        }
-        
+    public Type visitRelToEq(SysYParser.RelToEqContext ctx) {
+        return visit(ctx.relExp());
+    }
+    
+    // 逻辑与表达式
+    @Override
+    public Type visitLAndExpr(SysYParser.LAndExprContext ctx) {
         Type left = visit(ctx.lAndExp());
         Type right = visit(ctx.eqExp());
         
@@ -466,11 +493,13 @@ public class TypeCheckVisitor extends SysYParserBaseVisitor<Type> {
     }
     
     @Override
-    public Type visitLOrExp(SysYParser.LOrExpContext ctx) {
-        if (ctx.lOrExp() == null) {
-            return visit(ctx.lAndExp());
-        }
-        
+    public Type visitEqToLAnd(SysYParser.EqToLAndContext ctx) {
+        return visit(ctx.eqExp());
+    }
+    
+    // 逻辑或表达式
+    @Override
+    public Type visitLOrExpr(SysYParser.LOrExprContext ctx) {
         Type left = visit(ctx.lOrExp());
         Type right = visit(ctx.lAndExp());
         
@@ -484,6 +513,28 @@ public class TypeCheckVisitor extends SysYParserBaseVisitor<Type> {
         return new IntType();
     }
     
+    @Override
+    public Type visitLAndToLOr(SysYParser.LAndToLOrContext ctx) {
+        return visit(ctx.lAndExp());
+    }
+    
+    // 一元表达式
+    @Override
+    public Type visitPrimaryExpr(SysYParser.PrimaryExprContext ctx) {
+        return visit(ctx.primaryExp());
+    }
+    
+    @Override
+    public Type visitUnaryExpr(SysYParser.UnaryExprContext ctx) {
+        Type operand = visit(ctx.unaryExp());
+        if (!operand.isInt()) {
+            errorReporter.reportError(OP_MISMATCH,
+                ctx.getStart().getLine(),
+                "Operand must be integer for unary operator");
+        }
+        return new IntType();
+    }
+    
     // 基本表达式
     @Override
     public Type visitPrimaryExp(SysYParser.PrimaryExpContext ctx) {
@@ -492,25 +543,6 @@ public class TypeCheckVisitor extends SysYParserBaseVisitor<Type> {
         } else if (ctx.lVal() != null) {
             return visit(ctx.lVal());
         } else if (ctx.INT_CONST() != null) {
-            return new IntType();
-        }
-        return null;
-    }
-    
-    // 一元表达式
-    @Override
-    public Type visitUnaryExp(SysYParser.UnaryExpContext ctx) {
-        if (ctx.primaryExp() != null) {
-            return visit(ctx.primaryExp());
-        } else if (ctx.funcCall() != null) {
-            return visit(ctx.funcCall());
-        } else if (ctx.unaryOp() != null) {
-            Type operand = visit(ctx.unaryExp());
-            if (!operand.isInt()) {
-                errorReporter.reportError(OP_MISMATCH,
-                    ctx.getStart().getLine(),
-                    "Operand must be integer for unary operator");
-            }
             return new IntType();
         }
         return null;
