@@ -42,7 +42,6 @@ public class IRGenerator {
             gVar.setInitializer(LLVMUtils.zero);
         }
         
-        // 注意：不同版本API可能不同
         symbolTable.addSymbol(name, gVar, isConst);
         return gVar;
     }
@@ -112,58 +111,55 @@ public class IRGenerator {
         currentReturnType = null;
     }
     
-    // 表达式运算 - 使用基本API
+    // 表达式运算 - 修正API调用
     public Value createBinaryOp(int opType, Value left, Value right, Option<String> name) {
-        // 先进行类型转换，确保是i32
-        Value leftVal = left;
-        Value rightVal = right;
-        
-        // 简化实现，只处理基本运算
         switch (opType) {
             // 算术运算
             case 1: // '+'
-                return LLVMUtils.builder.buildIntAdd(leftVal, rightVal, 
+                return LLVMUtils.builder.buildIntAdd(left, right, 
                     WrapSemantics.Unspecified, name);
             case 2: // '-'
-                return LLVMUtils.builder.buildIntSub(leftVal, rightVal, 
+                return LLVMUtils.builder.buildIntSub(left, right, 
                     WrapSemantics.Unspecified, name);
             case 3: // '*'
-                return LLVMUtils.builder.buildIntMul(leftVal, rightVal, 
+                return LLVMUtils.builder.buildIntMul(left, right, 
                     WrapSemantics.Unspecified, name);
             case 4: // '/'
-                // 使用通用的除法指令
-                return LLVMUtils.builder.buildIntDiv(leftVal, rightVal, 
-                    WrapSemantics.Unspecified, name);
+                return LLVMUtils.builder.buildIntSDiv(left, right, name);
             case 5: // '%'
-                // 使用通用的取模指令
-                return LLVMUtils.builder.buildIntRem(leftVal, rightVal, 
-                    WrapSemantics.Unspecified, name);
+                return LLVMUtils.builder.buildIntSRem(left, right, name);
             
-            // 关系运算 - 返回i1类型
+            // 关系运算
             case 6: // '=='
-                return LLVMUtils.builder.buildIntCompare(IntPredicate.Equal, leftVal, rightVal, name);
+                return LLVMUtils.builder.buildIntCompare(IntPredicate.Equal, left, right, name);
             case 7: // '!='
-                return LLVMUtils.builder.buildIntCompare(IntPredicate.NotEqual, leftVal, rightVal, name);
+                return LLVMUtils.builder.buildIntCompare(IntPredicate.NotEqual, left, right, name);
             case 8: // '<'
-                return LLVMUtils.builder.buildIntCompare(IntPredicate.SignedLessThan, leftVal, rightVal, name);
+                return LLVMUtils.builder.buildIntCompare(IntPredicate.SignedLessThan, left, right, name);
             case 9: // '>'
-                return LLVMUtils.builder.buildIntCompare(IntPredicate.SignedGreaterThan, leftVal, rightVal, name);
+                return LLVMUtils.builder.buildIntCompare(IntPredicate.SignedGreaterThan, left, right, name);
             case 10: // '<='
-                return LLVMUtils.builder.buildIntCompare(IntPredicate.SignedLessThanOrEqual, leftVal, rightVal, name);
+                return LLVMUtils.builder.buildIntCompare(IntPredicate.SLE, left, right, name);
             case 11: // '>='
-                return LLVMUtils.builder.buildIntCompare(IntPredicate.SignedGreaterThanOrEqual, leftVal, rightVal, name);
+                return LLVMUtils.builder.buildIntCompare(IntPredicate.SGE, left, right, name);
             
-            // 逻辑运算 - 简化实现
+            // 逻辑运算
             case 12: // '&&'
-                Value leftBool = createBinaryOp(7, leftVal, LLVMUtils.zero, Option.empty()); // != 0
-                Value rightBool = createBinaryOp(7, rightVal, LLVMUtils.zero, Option.empty()); // != 0
-                return LLVMUtils.builder.buildAnd(leftBool, rightBool, name);
+                Value leftBool = LLVMUtils.builder.buildIntCompare(IntPredicate.NotEqual, left, 
+                    LLVMUtils.zero, Option.empty());
+                Value rightBool = LLVMUtils.builder.buildIntCompare(IntPredicate.NotEqual, right, 
+                    LLVMUtils.zero, Option.empty());
+                Value andResult = LLVMUtils.builder.buildAnd(leftBool, rightBool, Option.empty());
+                return LLVMUtils.builder.buildZExt(andResult, LLVMUtils.i32, name);
             case 13: // '||'
-                leftBool = createBinaryOp(7, leftVal, LLVMUtils.zero, Option.empty()); // != 0
-                rightBool = createBinaryOp(7, rightVal, LLVMUtils.zero, Option.empty()); // != 0
-                return LLVMUtils.builder.buildOr(leftBool, rightBool, name);
+                leftBool = LLVMUtils.builder.buildIntCompare(IntPredicate.NotEqual, left, 
+                    LLVMUtils.zero, Option.empty());
+                rightBool = LLVMUtils.builder.buildIntCompare(IntPredicate.NotEqual, right, 
+                    LLVMUtils.zero, Option.empty());
+                Value orResult = LLVMUtils.builder.buildOr(leftBool, rightBool, Option.empty());
+                return LLVMUtils.builder.buildZExt(orResult, LLVMUtils.i32, name);
             default:
-                return leftVal;
+                return left;
         }
     }
     
@@ -172,13 +168,12 @@ public class IRGenerator {
             case 1: // '+'
                 return operand;
             case 2: // '-'
-                // 使用0减去操作数
-                return LLVMUtils.builder.buildIntSub(LLVMUtils.zero, operand, 
-                    WrapSemantics.Unspecified, name);
+                return LLVMUtils.builder.buildIntNeg(operand, name);
             case 3: // '!'
-                // 判断是否为0，然后转换为i1
-                Value cmp = createBinaryOp(6, operand, LLVMUtils.zero, Option.empty());
-                return cmp;
+                Value cmp = LLVMUtils.builder.buildIntCompare(IntPredicate.Equal, operand, 
+                    LLVMUtils.zero, Option.empty());
+                Value ext = LLVMUtils.builder.buildZExt(cmp, LLVMUtils.i32, name);
+                return ext;
             default:
                 return operand;
         }
@@ -298,7 +293,6 @@ public class IRGenerator {
     
     // 辅助方法
     public Value getLastValue() {
-        // 返回最后一个生成的值（简化实现）
         return LLVMUtils.zero;
     }
     

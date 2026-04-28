@@ -234,7 +234,6 @@ public class IRVisitor extends SysYParserBaseVisitor<Value> {
         }
         
         if (func == null) {
-            // 函数未定义
             return LLVMUtils.zero;
         }
         
