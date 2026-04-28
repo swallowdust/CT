@@ -43,6 +43,9 @@ public class IRGenerator {
             gVar.setInitializer(LLVMUtils.zero);
         }
         
+        // 设置全局变量是否为常量
+        gVar.setImmutable(isConst);
+        
         symbolTable.addSymbol(name, gVar, isConst);
         return gVar;
     }
@@ -55,7 +58,7 @@ public class IRGenerator {
     }
     
     public void storeValue(Value ptr, Value value) {
-        LLVMUtils.builder.buildStore(value, ptr);
+        LLVMUtils.builder.buildStore(ptr, value);
     }
     
     public Value loadValue(Value ptr, Option<String> name) {
@@ -112,98 +115,72 @@ public class IRGenerator {
         currentReturnType = null;
     }
     
-    // 表达式运算 - 简化版本，只使用确实存在的API
+    // 表达式运算 - 完全修正版本
     public Value createBinaryOp(int opType, Value left, Value right, Option<String> name) {
-        // 记录最后生成的值
-        Value result = null;
-        
         switch (opType) {
-            // 算术运算 - 只使用确定存在的API
+            // 算术运算
             case 1: // '+'
-                result = LLVMUtils.builder.buildIntAdd(left, right, 
+                return LLVMUtils.builder.buildIntAdd(left, right, 
                     WrapSemantics.Unspecified, name);
-                break;
             case 2: // '-'
-                result = LLVMUtils.builder.buildIntSub(left, right, 
+                return LLVMUtils.builder.buildIntSub(left, right, 
                     WrapSemantics.Unspecified, name);
-                break;
             case 3: // '*'
-                result = LLVMUtils.builder.buildIntMul(left, right, 
+                return LLVMUtils.builder.buildIntMul(left, right, 
                     WrapSemantics.Unspecified, name);
-                break;
             case 4: // '/'
-                // 简化：返回左操作数
-                result = left;
-                break;
+                return LLVMUtils.builder.buildSignedDiv(left, right, false, name);
             case 5: // '%'
-                // 简化：返回右操作数
-                result = right;
-                break;
+                return LLVMUtils.builder.buildSignedRem(left, right, name);
             
-            // 关系运算 - 只使用确定存在的比较
+            // 关系运算
             case 6: // '=='
-                result = LLVMUtils.builder.buildIntCompare(IntPredicate.Equal, left, right, name);
-                break;
+                return LLVMUtils.builder.buildIntCompare(IntPredicate.Equal, left, right, name);
             case 7: // '!='
-                result = LLVMUtils.builder.buildIntCompare(IntPredicate.NotEqual, left, right, name);
-                break;
+                return LLVMUtils.builder.buildIntCompare(IntPredicate.NotEqual, left, right, name);
             case 8: // '<'
-                result = LLVMUtils.builder.buildIntCompare(IntPredicate.SignedLessThan, left, right, name);
-                break;
+                return LLVMUtils.builder.buildIntCompare(IntPredicate.SignedLessThan, left, right, name);
             case 9: // '>'
-                result = LLVMUtils.builder.buildIntCompare(IntPredicate.SignedGreaterThan, left, right, name);
-                break;
+                return LLVMUtils.builder.buildIntCompare(IntPredicate.SignedGreaterThan, left, right, name);
             case 10: // '<='
-                // 使用 !(left > right) 实现 <=
-                Value gt = createBinaryOp(9, left, right, Option.empty());
-                result = createUnaryOp(3, gt, name); // 取反
-                break;
+                return LLVMUtils.builder.buildIntCompare(IntPredicate.SignedLessEqual, left, right, name);
             case 11: // '>='
-                // 使用 !(left < right) 实现 >=
-                Value lt = createBinaryOp(8, left, right, Option.empty());
-                result = createUnaryOp(3, lt, name); // 取反
-                break;
+                return LLVMUtils.builder.buildIntCompare(IntPredicate.SignedGreaterEqual, left, right, name);
             
-            // 逻辑运算 - 简化实现
+            // 逻辑运算
             case 12: // '&&'
-                // 简化：返回左操作数
-                result = left;
-                break;
+                Value leftBool = LLVMUtils.builder.buildIntCompare(IntPredicate.NotEqual, left, 
+                    LLVMUtils.zero, Option.empty());
+                Value rightBool = LLVMUtils.builder.buildIntCompare(IntPredicate.NotEqual, right, 
+                    LLVMUtils.zero, Option.empty());
+                return LLVMUtils.builder.buildLogicalAnd(leftBool, rightBool, name);
             case 13: // '||'
-                // 简化：返回右操作数
-                result = right;
-                break;
+                leftBool = LLVMUtils.builder.buildIntCompare(IntPredicate.NotEqual, left, 
+                    LLVMUtils.zero, Option.empty());
+                rightBool = LLVMUtils.builder.buildIntCompare(IntPredicate.NotEqual, right, 
+                    LLVMUtils.zero, Option.empty());
+                return LLVMUtils.builder.buildLogicalOr(leftBool, rightBool, name);
             default:
-                result = left;
+                return left;
         }
-        
-        lastGeneratedValue = result;
-        return result;
     }
     
     public Value createUnaryOp(int opType, Value operand, Option<String> name) {
-        Value result = null;
-        
         switch (opType) {
             case 1: // '+'
-                result = operand;
-                break;
+                return operand;
             case 2: // '-'
                 // 使用0减去操作数
-                result = LLVMUtils.builder.buildIntSub(LLVMUtils.zero, operand, 
+                return LLVMUtils.builder.buildIntSub(LLVMUtils.zero, operand, 
                     WrapSemantics.Unspecified, name);
-                break;
             case 3: // '!'
-                // 简化：返回操作数的相反比较
-                result = LLVMUtils.builder.buildIntCompare(IntPredicate.Equal, operand, 
-                    LLVMUtils.zero, name);
-                break;
+                // 判断是否为0
+                Value cmp = LLVMUtils.builder.buildIntCompare(IntPredicate.Equal, operand, 
+                    LLVMUtils.zero, Option.empty());
+                return LLVMUtils.builder.buildZeroExt(cmp, LLVMUtils.i32, name);
             default:
-                result = operand;
+                return operand;
         }
-        
-        lastGeneratedValue = result;
-        return result;
     }
     
     // 控制流

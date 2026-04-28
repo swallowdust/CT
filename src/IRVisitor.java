@@ -397,11 +397,4 @@ public class IRVisitor extends SysYParserBaseVisitor<Value> {
     public Value visitExp(SysYParser.ExpContext ctx) {
         return visit(ctx.addExp());
     }
-    
-    public Value visitConstInitVal(SysYParser.ConstInitValContext ctx) {
-        if (ctx.constExp() != null) {
-            return visit(ctx.constExp());
-        }
-        return LLVMUtils.zero;
-    }
 }
