@@ -6,7 +6,6 @@ import java.util.*;
 
 public class IRVisitor extends SysYParserBaseVisitor<Value> {
     private IRGenerator generator;
-    private Value lastValue; // 最后计算的值
     
     public IRVisitor(IRGenerator generator) {
         this.generator = generator;
@@ -39,7 +38,7 @@ public class IRVisitor extends SysYParserBaseVisitor<Value> {
         
         if (ctx.funcFParams() != null) {
             for (SysYParser.FuncFParamContext param : ctx.funcFParams().funcFParam()) {
-                paramTypes.add(LLVMUtils.i32); // 只支持int类型参数
+                paramTypes.add(LLVMUtils.i32);
                 paramNames.add(param.IDENT().getText());
             }
         }
@@ -65,8 +64,9 @@ public class IRVisitor extends SysYParserBaseVisitor<Value> {
             // 修复：通过遍历子节点获取IDENT
             String varName = null;
             for (int i = 0; i < varDef.getChildCount(); i++) {
-                if (varDef.getChild(i) instanceof TerminalNode) {
-                    TerminalNode node = (TerminalNode) varDef.getChild(i);
+                ParseTree child = varDef.getChild(i);
+                if (child instanceof TerminalNode) {
+                    TerminalNode node = (TerminalNode) child;
                     if (node.getSymbol().getType() == SysYLexer.IDENT) {
                         varName = node.getText();
                         break;
@@ -97,7 +97,6 @@ public class IRVisitor extends SysYParserBaseVisitor<Value> {
                     Value initValue = visitInitVal(initCtx.initVal());
                     generator.storeValue(alloca, initValue);
                 } else {
-                    // 未初始化，设为0
                     generator.storeValue(alloca, LLVMUtils.zero);
                 }
             }
@@ -111,7 +110,7 @@ public class IRVisitor extends SysYParserBaseVisitor<Value> {
         if (ctx.exp() != null) {
             return visit(ctx.exp());
         }
-        return LLVMUtils.zero; // 数组初始化暂不处理
+        return LLVMUtils.zero;
     }
     
     @Override
@@ -132,13 +131,16 @@ public class IRVisitor extends SysYParserBaseVisitor<Value> {
         Value expr = visit(ctx.exp());
         
         generator.storeValue(lval, expr);
+        generator.setLastValue(expr);
         return expr;
     }
     
     @Override
     public Value visitExpStmt(SysYParser.ExpStmtContext ctx) {
         if (ctx.exp() != null) {
-            return visit(ctx.exp());
+            Value result = visit(ctx.exp());
+            generator.setLastValue(result);
+            return result;
         }
         return null;
     }
@@ -151,14 +153,17 @@ public class IRVisitor extends SysYParserBaseVisitor<Value> {
         }
         
         generator.createReturn(retValue);
+        generator.setLastValue(retValue);
         return retValue;
     }
     
     @Override
     public Value visitIfStmt(SysYParser.IfStmtContext ctx) {
         Value cond = visitCond(ctx.cond());
-        Value condBool = generator.createBinaryOp(6, cond, LLVMUtils.zero, 
-            Option.of("cond_bool")); // != 0
+        
+        // 确保条件值是i1类型
+        Value condBool = generator.createBinaryOp(7, cond, LLVMUtils.zero, 
+            Option.of("cond_bool"));
         
         generator.createIfElse(condBool, 
             () -> visit(ctx.stmt(0)),
@@ -172,9 +177,9 @@ public class IRVisitor extends SysYParserBaseVisitor<Value> {
         generator.createWhileLoop(
             () -> {
                 Value cond = visitCond(ctx.cond());
-                Value condBool = generator.createBinaryOp(6, cond, LLVMUtils.zero, 
+                Value condBool = generator.createBinaryOp(7, cond, LLVMUtils.zero, 
                     Option.of("while_cond"));
-                lastValue = condBool;
+                generator.setLastValue(condBool);
             },
             () -> visit(ctx.stmt())
         );
@@ -199,7 +204,6 @@ public class IRVisitor extends SysYParserBaseVisitor<Value> {
         Value varPtr = generator.getSymbolTable().lookup(varName);
         
         if (varPtr == null) {
-            // 变量未定义，创建默认值
             varPtr = generator.createLocalVariable(varName, LLVMUtils.i32, false);
             generator.storeValue(varPtr, LLVMUtils.zero);
         }
@@ -213,12 +217,17 @@ public class IRVisitor extends SysYParserBaseVisitor<Value> {
             return visit(ctx.exp());
         } else if (ctx.lVal() != null) {
             Value ptr = visitLVal(ctx.lVal());
-            return generator.loadValue(ptr, Option.of(ctx.lVal().IDENT().getText()));
+            Value loaded = generator.loadValue(ptr, Option.of(ctx.lVal().IDENT().getText()));
+            generator.setLastValue(loaded);
+            return loaded;
         } else if (ctx.INT_CONST() != null) {
             int value = LLVMUtils.getIntValue(ctx.INT_CONST().getText());
-            return LLVMUtils.i32.getConstant(value, false);
+            Value constant = LLVMUtils.i32.getConstant(value, false);
+            generator.setLastValue(constant);
+            return constant;
         }
         
+        generator.setLastValue(LLVMUtils.zero);
         return LLVMUtils.zero;
     }
     
@@ -228,12 +237,12 @@ public class IRVisitor extends SysYParserBaseVisitor<Value> {
         Option<Function> funcOption = LLVMUtils.module.getFunction(funcName);
         Function func = null;
         
-        // 检查Option是否有值
         if (funcOption.isSome()) {
             func = funcOption.unwrap();
         }
         
         if (func == null) {
+            generator.setLastValue(LLVMUtils.zero);
             return LLVMUtils.zero;
         }
         
@@ -245,30 +254,22 @@ public class IRVisitor extends SysYParserBaseVisitor<Value> {
         }
         
         Value result = generator.createCall(func, args, Option.of("call_" + funcName));
-        lastValue = result;
+        generator.setLastValue(result);
         return result;
     }
     
     // 处理一元表达式
     public Value visitUnaryExpr(SysYParser.UnaryExprContext ctx) {
-        // 注意：这里需要根据实际的语法树结构来获取unaryOp
-        // 由于语法规则是: unaryOp unaryExp
-        // 第一个子节点是unaryOp，第二个是unaryExp
         Value operand = visit(ctx.unaryExp());
         
         int opType = 0;
-        // 通过检查第一个子节点来判断运算符类型
-        if (ctx.getChild(0).getText().equals("+")) {
-            opType = 1;
-        } else if (ctx.getChild(0).getText().equals("-")) {
-            opType = 2;
-        } else if (ctx.getChild(0).getText().equals("!")) {
-            opType = 3;
-        }
+        String op = ctx.getChild(0).getText();
+        if (op.equals("+")) opType = 1;
+        else if (op.equals("-")) opType = 2;
+        else if (op.equals("!")) opType = 3;
         
-        Value result = generator.createUnaryOp(opType, operand, 
-            Option.of("unary_op"));
-        lastValue = result;
+        Value result = generator.createUnaryOp(opType, operand, Option.of("unary_op"));
+        generator.setLastValue(result);
         return result;
     }
     
@@ -284,8 +285,6 @@ public class IRVisitor extends SysYParserBaseVisitor<Value> {
     
     // 处理乘法表达式
     public Value visitMulExpr(SysYParser.MulExprContext ctx) {
-        // 通过遍历子节点来获取左右操作数
-        // 第一个子节点是mulExp，第二个是运算符，第三个是unaryExp
         Value left = visit(ctx.getChild(0));
         Value right = visit(ctx.getChild(2));
         
@@ -295,9 +294,8 @@ public class IRVisitor extends SysYParserBaseVisitor<Value> {
         else if (op.equals("/")) opType = 4;
         else if (op.equals("%")) opType = 5;
         
-        Value result = generator.createBinaryOp(opType, left, right, 
-            Option.of("mul_op"));
-        lastValue = result;
+        Value result = generator.createBinaryOp(opType, left, right, Option.of("mul_op"));
+        generator.setLastValue(result);
         return result;
     }
     
@@ -308,15 +306,12 @@ public class IRVisitor extends SysYParserBaseVisitor<Value> {
     
     // 处理加法表达式
     public Value visitAddExpr(SysYParser.AddExprContext ctx) {
-        // 通过遍历子节点来获取左右操作数
-        // 第一个子节点是addExp，第二个是运算符，第三个是mulExp
         Value left = visit(ctx.getChild(0));
         Value right = visit(ctx.getChild(2));
         
         int opType = ctx.getChild(1).getText().equals("+") ? 1 : 2;
-        Value result = generator.createBinaryOp(opType, left, right, 
-            Option.of("add_op"));
-        lastValue = result;
+        Value result = generator.createBinaryOp(opType, left, right, Option.of("add_op"));
+        generator.setLastValue(result);
         return result;
     }
     
@@ -327,7 +322,6 @@ public class IRVisitor extends SysYParserBaseVisitor<Value> {
     
     // 处理关系表达式
     public Value visitRelExpr(SysYParser.RelExprContext ctx) {
-        // 通过遍历子节点来获取左右操作数
         Value left = visit(ctx.getChild(0));
         Value right = visit(ctx.getChild(2));
         
@@ -338,11 +332,8 @@ public class IRVisitor extends SysYParserBaseVisitor<Value> {
         else if (op.equals("<=")) opType = 10;
         else if (op.equals(">=")) opType = 11;
         
-        Value cmp = generator.createBinaryOp(opType, left, right, 
-            Option.of("rel_cmp"));
-        Value result = generator.createBinaryOp(6, cmp, LLVMUtils.falseVal, 
-            Option.of("rel_bool"));
-        lastValue = result;
+        Value result = generator.createBinaryOp(opType, left, right, Option.of("rel_op"));
+        generator.setLastValue(result);
         return result;
     }
     
@@ -353,16 +344,12 @@ public class IRVisitor extends SysYParserBaseVisitor<Value> {
     
     // 处理相等性表达式
     public Value visitEqExpr(SysYParser.EqExprContext ctx) {
-        // 通过遍历子节点来获取左右操作数
         Value left = visit(ctx.getChild(0));
         Value right = visit(ctx.getChild(2));
         
         int opType = ctx.getChild(1).getText().equals("==") ? 6 : 7;
-        Value cmp = generator.createBinaryOp(opType, left, right, 
-            Option.of("eq_cmp"));
-        Value result = generator.createBinaryOp(6, cmp, LLVMUtils.falseVal, 
-            Option.of("eq_bool"));
-        lastValue = result;
+        Value result = generator.createBinaryOp(opType, left, right, Option.of("eq_op"));
+        generator.setLastValue(result);
         return result;
     }
     
@@ -373,19 +360,12 @@ public class IRVisitor extends SysYParserBaseVisitor<Value> {
     
     // 处理逻辑与表达式
     public Value visitLAndExpr(SysYParser.LAndExprContext ctx) {
-        // 短路AND实现
-        // 简化实现：非短路版本
         Value left = visit(ctx.getChild(0));
         Value right = visit(ctx.getChild(2));
         
-        Value leftBool = generator.createBinaryOp(6, left, LLVMUtils.zero, 
-            Option.empty());
-        Value rightBool = generator.createBinaryOp(6, right, LLVMUtils.zero, 
-            Option.empty());
-        Value andResult = generator.createBinaryOp(12, leftBool, rightBool, 
-            Option.of("and_op"));
-        lastValue = andResult;
-        return andResult;
+        Value result = generator.createBinaryOp(12, left, right, Option.of("and_op"));
+        generator.setLastValue(result);
+        return result;
     }
     
     // 处理逻辑与到逻辑或的转换
@@ -395,19 +375,12 @@ public class IRVisitor extends SysYParserBaseVisitor<Value> {
     
     // 处理逻辑或表达式
     public Value visitLOrExpr(SysYParser.LOrExprContext ctx) {
-        // 短路OR实现
-        // 简化实现：非短路版本
         Value left = visit(ctx.getChild(0));
         Value right = visit(ctx.getChild(2));
         
-        Value leftBool = generator.createBinaryOp(6, left, LLVMUtils.zero, 
-            Option.empty());
-        Value rightBool = generator.createBinaryOp(6, right, LLVMUtils.zero, 
-            Option.empty());
-        Value orResult = generator.createBinaryOp(13, leftBool, rightBool, 
-            Option.of("or_op"));
-        lastValue = orResult;
-        return orResult;
+        Value result = generator.createBinaryOp(13, left, right, Option.of("or_op"));
+        generator.setLastValue(result);
+        return result;
     }
     
     // 常量表达式
@@ -423,5 +396,12 @@ public class IRVisitor extends SysYParserBaseVisitor<Value> {
     // 表达式
     public Value visitExp(SysYParser.ExpContext ctx) {
         return visit(ctx.addExp());
+    }
+    
+    public Value visitConstInitVal(SysYParser.ConstInitValContext ctx) {
+        if (ctx.constExp() != null) {
+            return visit(ctx.constExp());
+        }
+        return LLVMUtils.zero;
     }
 }
