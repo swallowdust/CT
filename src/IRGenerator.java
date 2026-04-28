@@ -15,14 +15,7 @@ public class IRGenerator {
     }
     
     public void generateIR(ParseTree tree) {
-        // 创建main函数的入口块
-        Function mainFunc = LLVMUtils.module.addFunction("main", 
-            LLVMUtils.context.getFunctionType(LLVMUtils.i32, new Type[]{}, false));
-        
-        BasicBlock entryBlock = LLVMUtils.context.newBasicBlock("mainEntry");
-        mainFunc.addBasicBlock(entryBlock);
-        LLVMUtils.builder.positionAfter(entryBlock);
-        
+        // 不再预先创建main函数，让IRVisitor根据语法树创建
         // 遍历语法树
         IRVisitor visitor = new IRVisitor(this);
         visitor.visit(tree);
@@ -100,12 +93,18 @@ public class IRGenerator {
     }
     
     public void endFunction() {
-        if (currentFunction != null && !currentFunction.getName().equals("main")) {
-            // 确保有返回语句
-            if (currentReturnType.equals(LLVMUtils.voidType)) {
-                LLVMUtils.builder.buildReturn(Option.empty());
-            } else {
-                LLVMUtils.builder.buildReturn(Option.of(LLVMUtils.zero));
+        if (currentFunction != null) {
+            // 检查是否是主函数（包括重命名的情况）
+            String funcName = currentFunction.getName();
+            boolean isMainFunction = funcName.equals("main") || funcName.startsWith("main.");
+            
+            if (!isMainFunction) {
+                // 确保有返回语句
+                if (currentReturnType.equals(LLVMUtils.voidType)) {
+                    LLVMUtils.builder.buildReturn(Option.empty());
+                } else {
+                    LLVMUtils.builder.buildReturn(Option.of(LLVMUtils.zero));
+                }
             }
         }
         
