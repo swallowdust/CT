@@ -182,7 +182,6 @@ public class IRVisitor extends SysYParserBaseVisitor<Value> {
         return null;
     }
     
-    @Override
     public Value visitLVal(SysYParser.LValContext ctx) {
         String varName = ctx.IDENT().getText();
         Value varPtr = generator.getSymbolTable().lookup(varName);
@@ -196,7 +195,7 @@ public class IRVisitor extends SysYParserBaseVisitor<Value> {
         return varPtr;
     }
     
-    @Override
+    // 处理基本表达式
     public Value visitPrimaryExp(SysYParser.PrimaryExpContext ctx) {
         if (ctx.exp() != null) {
             return visit(ctx.exp());
@@ -211,30 +210,7 @@ public class IRVisitor extends SysYParserBaseVisitor<Value> {
         return LLVMUtils.zero;
     }
     
-    @Override
-    public Value visitUnaryExp(SysYParser.UnaryExpContext ctx) {
-        if (ctx.primaryExp() != null) {
-            return visit(ctx.primaryExp());
-        } else if (ctx.funcCall() != null) {
-            return visit(ctx.funcCall());
-        } else if (ctx.unaryOp() != null) {
-            Value operand = visit(ctx.unaryExp());
-            
-            int opType = 0;
-            if (ctx.unaryOp().PLUS() != null) opType = 1;
-            else if (ctx.unaryOp().MINUS() != null) opType = 2;
-            else if (ctx.unaryOp().NOT() != null) opType = 3;
-            
-            Value result = generator.createUnaryOp(opType, operand, 
-                Option.of("unary_op"));
-            lastValue = result;
-            return result;
-        }
-        
-        return LLVMUtils.zero;
-    }
-    
-    @Override
+    // 处理函数调用
     public Value visitFuncCall(SysYParser.FuncCallContext ctx) {
         String funcName = ctx.IDENT().getText();
         Function func = LLVMUtils.module.getFunction(funcName).orElse(null);
@@ -256,19 +232,51 @@ public class IRVisitor extends SysYParserBaseVisitor<Value> {
         return result;
     }
     
-    @Override
-    public Value visitMulExp(SysYParser.MulExpContext ctx) {
-        if (ctx.mulExp() == null) {
-            return visit(ctx.unaryExp());
-        }
-        
-        Value left = visit(ctx.mulExp());
-        Value right = visit(ctx.unaryExp());
+    // 处理一元表达式
+    public Value visitUnaryExpr(SysYParser.UnaryExprContext ctx) {
+        // 注意：这里需要根据实际的语法树结构来获取unaryOp
+        // 由于语法规则是: unaryOp unaryExp
+        // 第一个子节点是unaryOp，第二个是unaryExp
+        Value operand = visit(ctx.unaryExp());
         
         int opType = 0;
-        if (ctx.MUL() != null) opType = 3;
-        else if (ctx.DIV() != null) opType = 4;
-        else if (ctx.MOD() != null) opType = 5;
+        // 通过检查第一个子节点来判断运算符类型
+        if (ctx.getChild(0).getText().equals("+")) {
+            opType = 1;
+        } else if (ctx.getChild(0).getText().equals("-")) {
+            opType = 2;
+        } else if (ctx.getChild(0).getText().equals("!")) {
+            opType = 3;
+        }
+        
+        Value result = generator.createUnaryOp(opType, operand, 
+            Option.of("unary_op"));
+        lastValue = result;
+        return result;
+    }
+    
+    // 处理基本表达式（一元表达式的分支）
+    public Value visitPrimaryExpr(SysYParser.PrimaryExprContext ctx) {
+        return visit(ctx.primaryExp());
+    }
+    
+    // 处理一元到乘法的转换
+    public Value visitUnaryToMul(SysYParser.UnaryToMulContext ctx) {
+        return visit(ctx.unaryExp());
+    }
+    
+    // 处理乘法表达式
+    public Value visitMulExpr(SysYParser.MulExprContext ctx) {
+        // 通过遍历子节点来获取左右操作数
+        // 第一个子节点是mulExp，第二个是运算符，第三个是unaryExp
+        Value left = visit(ctx.getChild(0));
+        Value right = visit(ctx.getChild(2));
+        
+        int opType = 0;
+        String op = ctx.getChild(1).getText();
+        if (op.equals("*")) opType = 3;
+        else if (op.equals("/")) opType = 4;
+        else if (op.equals("%")) opType = 5;
         
         Value result = generator.createBinaryOp(opType, left, right, 
             Option.of("mul_op"));
@@ -276,36 +284,42 @@ public class IRVisitor extends SysYParserBaseVisitor<Value> {
         return result;
     }
     
-    @Override
-    public Value visitAddExp(SysYParser.AddExpContext ctx) {
-        if (ctx.addExp() == null) {
-            return visit(ctx.mulExp());
-        }
+    // 处理乘法到加法的转换
+    public Value visitMulToAdd(SysYParser.MulToAddContext ctx) {
+        return visit(ctx.mulExp());
+    }
+    
+    // 处理加法表达式
+    public Value visitAddExpr(SysYParser.AddExprContext ctx) {
+        // 通过遍历子节点来获取左右操作数
+        // 第一个子节点是addExp，第二个是运算符，第三个是mulExp
+        Value left = visit(ctx.getChild(0));
+        Value right = visit(ctx.getChild(2));
         
-        Value left = visit(ctx.addExp());
-        Value right = visit(ctx.mulExp());
-        
-        int opType = ctx.PLUS() != null ? 1 : 2;
+        int opType = ctx.getChild(1).getText().equals("+") ? 1 : 2;
         Value result = generator.createBinaryOp(opType, left, right, 
             Option.of("add_op"));
         lastValue = result;
         return result;
     }
     
-    @Override
-    public Value visitRelExp(SysYParser.RelExpContext ctx) {
-        if (ctx.relExp() == null) {
-            return visit(ctx.addExp());
-        }
-        
-        Value left = visit(ctx.relExp());
-        Value right = visit(ctx.addExp());
+    // 处理加法到关系的转换
+    public Value visitAddToRel(SysYParser.AddToRelContext ctx) {
+        return visit(ctx.addExp());
+    }
+    
+    // 处理关系表达式
+    public Value visitRelExpr(SysYParser.RelExprContext ctx) {
+        // 通过遍历子节点来获取左右操作数
+        Value left = visit(ctx.getChild(0));
+        Value right = visit(ctx.getChild(2));
         
         int opType = 0;
-        if (ctx.LT() != null) opType = 8;
-        else if (ctx.GT() != null) opType = 9;
-        else if (ctx.LE() != null) opType = 10;
-        else if (ctx.GE() != null) opType = 11;
+        String op = ctx.getChild(1).getText();
+        if (op.equals("<")) opType = 8;
+        else if (op.equals(">")) opType = 9;
+        else if (op.equals("<=")) opType = 10;
+        else if (op.equals(">=")) opType = 11;
         
         Value cmp = generator.createBinaryOp(opType, left, right, 
             Option.of("rel_cmp"));
@@ -315,16 +329,18 @@ public class IRVisitor extends SysYParserBaseVisitor<Value> {
         return result;
     }
     
-    @Override
-    public Value visitEqExp(SysYParser.EqExpContext ctx) {
-        if (ctx.eqExp() == null) {
-            return visit(ctx.relExp());
-        }
+    // 处理关系到相等性的转换
+    public Value visitRelToEq(SysYParser.RelToEqContext ctx) {
+        return visit(ctx.relExp());
+    }
+    
+    // 处理相等性表达式
+    public Value visitEqExpr(SysYParser.EqExprContext ctx) {
+        // 通过遍历子节点来获取左右操作数
+        Value left = visit(ctx.getChild(0));
+        Value right = visit(ctx.getChild(2));
         
-        Value left = visit(ctx.eqExp());
-        Value right = visit(ctx.relExp());
-        
-        int opType = ctx.EQ() != null ? 6 : 7;
+        int opType = ctx.getChild(1).getText().equals("==") ? 6 : 7;
         Value cmp = generator.createBinaryOp(opType, left, right, 
             Option.of("eq_cmp"));
         Value result = generator.createBinaryOp(6, cmp, LLVMUtils.falseVal, 
@@ -333,16 +349,17 @@ public class IRVisitor extends SysYParserBaseVisitor<Value> {
         return result;
     }
     
-    @Override
-    public Value visitLAndExp(SysYParser.LAndExpContext ctx) {
+    // 处理相等性到逻辑与的转换
+    public Value visitEqToLAnd(SysYParser.EqToLAndContext ctx) {
+        return visit(ctx.eqExp());
+    }
+    
+    // 处理逻辑与表达式
+    public Value visitLAndExpr(SysYParser.LAndExprContext ctx) {
         // 短路AND实现
-        if (ctx.lAndExp() == null) {
-            return visit(ctx.eqExp());
-        }
-        
         // 简化实现：非短路版本
-        Value left = visit(ctx.lAndExp());
-        Value right = visit(ctx.eqExp());
+        Value left = visit(ctx.getChild(0));
+        Value right = visit(ctx.getChild(2));
         
         Value leftBool = generator.createBinaryOp(6, left, LLVMUtils.zero, 
             Option.empty());
@@ -354,16 +371,17 @@ public class IRVisitor extends SysYParserBaseVisitor<Value> {
         return andResult;
     }
     
-    @Override
-    public Value visitLOrExp(SysYParser.LOrExpContext ctx) {
+    // 处理逻辑与到逻辑或的转换
+    public Value visitLAndToLOr(SysYParser.LAndToLOrContext ctx) {
+        return visit(ctx.lAndExp());
+    }
+    
+    // 处理逻辑或表达式
+    public Value visitLOrExpr(SysYParser.LOrExprContext ctx) {
         // 短路OR实现
-        if (ctx.lOrExp() == null) {
-            return visit(ctx.lAndExp());
-        }
-        
         // 简化实现：非短路版本
-        Value left = visit(ctx.lOrExp());
-        Value right = visit(ctx.lAndExp());
+        Value left = visit(ctx.getChild(0));
+        Value right = visit(ctx.getChild(2));
         
         Value leftBool = generator.createBinaryOp(6, left, LLVMUtils.zero, 
             Option.empty());
@@ -375,17 +393,17 @@ public class IRVisitor extends SysYParserBaseVisitor<Value> {
         return orResult;
     }
     
-    @Override
+    // 常量表达式
     public Value visitConstExp(SysYParser.ConstExpContext ctx) {
         return visit(ctx.addExp());
     }
     
-    @Override
+    // 条件表达式
     public Value visitCond(SysYParser.CondContext ctx) {
         return visit(ctx.lOrExp());
     }
     
-    @Override
+    // 表达式
     public Value visitExp(SysYParser.ExpContext ctx) {
         return visit(ctx.addExp());
     }

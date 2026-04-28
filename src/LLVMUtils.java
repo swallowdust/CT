@@ -1,8 +1,7 @@
 import org.antlr.v4.runtime.tree.TerminalNode;
-import org.llvm4j.optional.Option;
 import org.llvm4j.llvm4j.*;
+import org.llvm4j.optional.Option;
 import org.llvm4j.llvm4j.enums.*;
-
 import java.util.*;
 
 public class LLVMUtils {

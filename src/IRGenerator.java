@@ -75,7 +75,8 @@ public class IRGenerator {
     // 函数定义
     public Function createFunction(String name, Type returnType, List<Type> paramTypes, 
                                    List<String> paramNames, boolean isVoid) {
-        FunctionType funcType = LLVMUtils.context.getFunctionType(returnType, paramTypes.toArray(new Type[0]), false);
+        FunctionType funcType = LLVMUtils.context.getFunctionType(returnType, 
+            paramTypes.toArray(new Type[0]), false);
         Function func = LLVMUtils.module.addFunction(name, funcType);
         
         // 创建入口基本块
@@ -242,7 +243,15 @@ public class IRGenerator {
         if (condGen != null) condGen.run();
         
         // 条件跳转
-        LLVMUtils.builder.buildConditionalBranch(getLastValue(), bodyBB, endBB);
+        Value condValue = getLastValue();
+        if (condValue != null) {
+            // 确保条件值是i1类型
+            Value condBool = LLVMUtils.builder.buildIntCompare(IntPredicate.NotEqual, 
+                condValue, LLVMUtils.zero, Option.of("while_cond_bool"));
+            LLVMUtils.builder.buildConditionalBranch(condBool, bodyBB, endBB);
+        } else {
+            LLVMUtils.builder.buildBranch(bodyBB);
+        }
         
         // 循环体
         currentFunction.addBasicBlock(bodyBB);
