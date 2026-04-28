@@ -13,29 +13,28 @@ LLVM_JARS := /usr/local/lib/llvm-13.0.1-1.5.7.jar \
 JAVAC = javac -g
 JAVA = java
 
-
 PFILE = $(shell find . -name "SysYParser.g4")
 LFILE = $(shell find . -name "SysYLexer.g4")
 JAVAFILE = $(shell find . -name "*.java")
 ANTLRPATH = $(shell find /usr/local/lib -name "antlr-*-complete.jar")
 
+# 关键修改：创建LLVM_CLASSPATH变量
+LLVM_CLASSPATH := $(ANTLRPATH):$(subst $(eval) ,:,$(LLVM_JARS))
+
 compile: antlr
 	$(call git_commit,"make")
 	mkdir -p classes
-	$(JAVAC) -classpath $(ANTLRPATH) $(JAVAFILE) -d classes
+	$(JAVAC) -classpath $(LLVM_CLASSPATH) $(JAVAFILE) -d classes
 
 run: compile
-	java -classpath ./classes:$(ANTLRPATH) Main $(FILEPATH)
-
+	java -classpath ./classes:$(LLVM_CLASSPATH) Main $(FILEPATH) $(OUTPATH)
 
 antlr: $(LFILE) $(PFILE) 
 	$(ANTLR) $(PFILE) $(LFILE)
 
-
 test: compile
 	$(call git_commit, "test")
-	nohup java -classpath ./classes:$(ANTLRPATH) Main ./tests/test1.sysy &
-
+	nohup java -classpath ./classes:$(LLVM_CLASSPATH) Main ./tests/test1.sy output.ll &
 
 clean:
 	rm -f src/*.tokens
@@ -45,12 +44,8 @@ clean:
 	rm -rf out
 	rm -rf src/.antlr
 
-
 submit: clean
 	git gc
 	bash submit.sh
 
-
 .PHONY: compile antlr test run clean submit
-
-
