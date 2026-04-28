@@ -10,15 +10,6 @@ public class IRGenerator {
     private BasicBlock currentBlock = null;
     private Type currentReturnType = null;
     
-    // 用于短路求值
-    private static class ShortCircuitInfo {
-        BasicBlock trueBlock;
-        BasicBlock falseBlock;
-        BasicBlock nextBlock;
-        List<Value> trueList = new ArrayList<>();
-        List<Value> falseList = new ArrayList<>();
-    }
-    
     public IRGenerator() {
         // 设置全局符号表
     }
@@ -43,16 +34,18 @@ public class IRGenerator {
     
     // 全局变量处理
     public Value createGlobalVariable(String name, Type type, boolean isConst, Value initValue) {
-        Option<Integer> addrSpace = Option.empty();
+        // 使用空的Option作为地址空间
+        Option<AddressSpace> addrSpace = Option.empty();
         GlobalVariable gVar = LLVMUtils.module.addGlobalVariable(name, type, addrSpace).unwrap();
         
-        if (initValue != null) {
-            gVar.setInitializer(initValue);
+        if (initValue != null && initValue instanceof Constant) {
+            gVar.setInitializer((Constant) initValue);
         } else if (type.equals(LLVMUtils.i32)) {
             gVar.setInitializer(LLVMUtils.zero);
         }
         
-        gVar.setConstant(isConst);
+        // 设置全局常量属性
+        gVar.setGlobalConstant(isConst);
         symbolTable.addSymbol(name, gVar, isConst);
         return gVar;
     }
@@ -109,12 +102,10 @@ public class IRGenerator {
     public void endFunction() {
         if (currentFunction != null && !currentFunction.getName().equals("main")) {
             // 确保有返回语句
-            if (!currentBlock.isTerminated()) {
-                if (currentReturnType.equals(LLVMUtils.voidType)) {
-                    LLVMUtils.builder.buildReturn(Option.empty());
-                } else {
-                    LLVMUtils.builder.buildReturn(Option.of(LLVMUtils.zero));
-                }
+            if (currentReturnType.equals(LLVMUtils.voidType)) {
+                LLVMUtils.builder.buildReturn(Option.empty());
+            } else {
+                LLVMUtils.builder.buildReturn(Option.of(LLVMUtils.zero));
             }
         }
         
@@ -205,17 +196,13 @@ public class IRGenerator {
         currentFunction.addBasicBlock(thenBB);
         LLVMUtils.builder.positionAfter(thenBB);
         if (thenBlock != null) thenBlock.run();
-        if (!currentBlock.isTerminated()) {
-            LLVMUtils.builder.buildBranch(mergeBB);
-        }
+        LLVMUtils.builder.buildBranch(mergeBB);
         
         // else块
         currentFunction.addBasicBlock(elseBB);
         LLVMUtils.builder.positionAfter(elseBB);
         if (elseBlock != null) elseBlock.run();
-        if (!currentBlock.isTerminated()) {
-            LLVMUtils.builder.buildBranch(mergeBB);
-        }
+        LLVMUtils.builder.buildBranch(mergeBB);
         
         // merge块
         currentFunction.addBasicBlock(mergeBB);
@@ -261,9 +248,7 @@ public class IRGenerator {
         if (bodyBlock != null) bodyBlock.run();
         
         // 跳回条件判断
-        if (!currentBlock.isTerminated()) {
-            LLVMUtils.builder.buildBranch(condBB);
-        }
+        LLVMUtils.builder.buildBranch(condBB);
         
         // 结束块
         currentFunction.addBasicBlock(endBB);

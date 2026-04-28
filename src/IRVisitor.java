@@ -62,7 +62,19 @@ public class IRVisitor extends SysYParserBaseVisitor<Value> {
         boolean isConst = ctx.getParent() instanceof SysYParser.ConstDeclContext;
         
         for (SysYParser.VarDefContext varDef : ctx.varDef()) {
-            String varName = varDef.IDENT().getText();
+            // 修复：通过遍历子节点获取IDENT
+            String varName = null;
+            for (int i = 0; i < varDef.getChildCount(); i++) {
+                if (varDef.getChild(i) instanceof TerminalNode) {
+                    TerminalNode node = (TerminalNode) varDef.getChild(i);
+                    if (node.getSymbol().getType() == SysYLexer.IDENT) {
+                        varName = node.getText();
+                        break;
+                    }
+                }
+            }
+            
+            if (varName == null) continue;
             
             // 检查是否是全局变量
             boolean isGlobal = generator.getCurrentFunction() == null;
@@ -213,7 +225,11 @@ public class IRVisitor extends SysYParserBaseVisitor<Value> {
     // 处理函数调用
     public Value visitFuncCall(SysYParser.FuncCallContext ctx) {
         String funcName = ctx.IDENT().getText();
-        Function func = LLVMUtils.module.getFunction(funcName).orElse(null);
+        Option<Function> funcOption = LLVMUtils.module.getFunction(funcName);
+        Function func = null;
+        if (funcOption.isPresent()) {
+            func = funcOption.unwrap();
+        }
         
         if (func == null) {
             // 函数未定义
