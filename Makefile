@@ -1,9 +1,15 @@
 include Makefile.git
 
-export CLASSPATH=/usr/local/lib/antlr-*-complete.jar
-
+export CLASSPATH := $(ANTLRPATH):$(subst $(eval) ,:,$(LLVM_JARS))
 DOMAINNAME = oj.compilers.cpl.icu
 ANTLR = java -jar /usr/local/lib/antlr-*-complete.jar -listener -visitor -long-messages
+LLVM_JARS := /usr/local/lib/llvm-13.0.1-1.5.7.jar \
+             /usr/local/lib/llvm-platform-13.0.1-1.5.7.jar \
+             /usr/local/lib/javacpp-1.5.7.jar \
+             /usr/local/lib/llvm4j-0.1.2-SNAPSHOT.jar \
+             /usr/local/lib/kotlin-stdlib-1.9.0.jar \
+             /usr/local/lib/llvm-13.0.1-1.5.7-linux-x86_64.jar \
+             /usr/local/lib/javacpp-1.5.7-linux-x86_64.jar
 JAVAC = javac -g
 JAVA = java
 
