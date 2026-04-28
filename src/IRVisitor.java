@@ -227,7 +227,9 @@ public class IRVisitor extends SysYParserBaseVisitor<Value> {
         String funcName = ctx.IDENT().getText();
         Option<Function> funcOption = LLVMUtils.module.getFunction(funcName);
         Function func = null;
-        if (funcOption.isPresent()) {
+        
+        // 检查Option是否有值
+        if (funcOption.isSome()) {
             func = funcOption.unwrap();
         }
         

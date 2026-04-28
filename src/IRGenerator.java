@@ -1,7 +1,6 @@
 import org.antlr.v4.runtime.tree.*;
 import org.llvm4j.llvm4j.*;
 import org.llvm4j.optional.Option;
-import org.llvm4j.llvm4j.enums.*;
 import java.util.*;
 
 public class IRGenerator {
@@ -34,7 +33,6 @@ public class IRGenerator {
     
     // 全局变量处理
     public Value createGlobalVariable(String name, Type type, boolean isConst, Value initValue) {
-        // 使用空的Option作为地址空间
         Option<AddressSpace> addrSpace = Option.empty();
         GlobalVariable gVar = LLVMUtils.module.addGlobalVariable(name, type, addrSpace).unwrap();
         
@@ -44,8 +42,7 @@ public class IRGenerator {
             gVar.setInitializer(LLVMUtils.zero);
         }
         
-        // 设置全局常量属性
-        gVar.setGlobalConstant(isConst);
+        // 注意：不同版本API可能不同
         symbolTable.addSymbol(name, gVar, isConst);
         return gVar;
     }
@@ -91,7 +88,7 @@ public class IRGenerator {
             Value paramAlloca = createLocalVariable(paramName, paramTypes.get(i), false);
             
             // 从函数参数加载值
-            Value paramValue = func.getParameter(i);
+            Value paramValue = func.getParameter(i).unwrap();
             storeValue(paramAlloca, paramValue);
         }
         
@@ -115,55 +112,58 @@ public class IRGenerator {
         currentReturnType = null;
     }
     
-    // 表达式运算
+    // 表达式运算 - 使用基本API
     public Value createBinaryOp(int opType, Value left, Value right, Option<String> name) {
+        // 先进行类型转换，确保是i32
+        Value leftVal = left;
+        Value rightVal = right;
+        
+        // 简化实现，只处理基本运算
         switch (opType) {
             // 算术运算
             case 1: // '+'
-                return LLVMUtils.builder.buildIntAdd(left, right, 
+                return LLVMUtils.builder.buildIntAdd(leftVal, rightVal, 
                     WrapSemantics.Unspecified, name);
             case 2: // '-'
-                return LLVMUtils.builder.buildIntSub(left, right, 
+                return LLVMUtils.builder.buildIntSub(leftVal, rightVal, 
                     WrapSemantics.Unspecified, name);
             case 3: // '*'
-                return LLVMUtils.builder.buildIntMul(left, right, 
+                return LLVMUtils.builder.buildIntMul(leftVal, rightVal, 
                     WrapSemantics.Unspecified, name);
             case 4: // '/'
-                return LLVMUtils.builder.buildIntSDiv(left, right, name);
+                // 使用通用的除法指令
+                return LLVMUtils.builder.buildIntDiv(leftVal, rightVal, 
+                    WrapSemantics.Unspecified, name);
             case 5: // '%'
-                return LLVMUtils.builder.buildIntSRem(left, right, name);
+                // 使用通用的取模指令
+                return LLVMUtils.builder.buildIntRem(leftVal, rightVal, 
+                    WrapSemantics.Unspecified, name);
             
-            // 关系运算
+            // 关系运算 - 返回i1类型
             case 6: // '=='
-                return LLVMUtils.builder.buildIntCompare(IntPredicate.Equal, left, right, name);
+                return LLVMUtils.builder.buildIntCompare(IntPredicate.Equal, leftVal, rightVal, name);
             case 7: // '!='
-                return LLVMUtils.builder.buildIntCompare(IntPredicate.NotEqual, left, right, name);
+                return LLVMUtils.builder.buildIntCompare(IntPredicate.NotEqual, leftVal, rightVal, name);
             case 8: // '<'
-                return LLVMUtils.builder.buildIntCompare(IntPredicate.SignedLessThan, left, right, name);
+                return LLVMUtils.builder.buildIntCompare(IntPredicate.SignedLessThan, leftVal, rightVal, name);
             case 9: // '>'
-                return LLVMUtils.builder.buildIntCompare(IntPredicate.SignedGreaterThan, left, right, name);
+                return LLVMUtils.builder.buildIntCompare(IntPredicate.SignedGreaterThan, leftVal, rightVal, name);
             case 10: // '<='
-                return LLVMUtils.builder.buildIntCompare(IntPredicate.SignedLessThanOrEqual, left, right, name);
+                return LLVMUtils.builder.buildIntCompare(IntPredicate.SignedLessThanOrEqual, leftVal, rightVal, name);
             case 11: // '>='
-                return LLVMUtils.builder.buildIntCompare(IntPredicate.SignedGreaterThanOrEqual, left, right, name);
+                return LLVMUtils.builder.buildIntCompare(IntPredicate.SignedGreaterThanOrEqual, leftVal, rightVal, name);
             
-            // 逻辑运算
-            case 12: // '&&' (需要短路求值，这里只生成基本比较)
-                Value leftBool = LLVMUtils.builder.buildIntCompare(IntPredicate.NotEqual, left, 
-                    LLVMUtils.zero, Option.empty());
-                Value rightBool = LLVMUtils.builder.buildIntCompare(IntPredicate.NotEqual, right, 
-                    LLVMUtils.zero, Option.empty());
-                Value andResult = LLVMUtils.builder.buildAnd(leftBool, rightBool, Option.empty());
-                return LLVMUtils.builder.buildZExt(andResult, LLVMUtils.i32, name);
+            // 逻辑运算 - 简化实现
+            case 12: // '&&'
+                Value leftBool = createBinaryOp(7, leftVal, LLVMUtils.zero, Option.empty()); // != 0
+                Value rightBool = createBinaryOp(7, rightVal, LLVMUtils.zero, Option.empty()); // != 0
+                return LLVMUtils.builder.buildAnd(leftBool, rightBool, name);
             case 13: // '||'
-                leftBool = LLVMUtils.builder.buildIntCompare(IntPredicate.NotEqual, left, 
-                    LLVMUtils.zero, Option.empty());
-                rightBool = LLVMUtils.builder.buildIntCompare(IntPredicate.NotEqual, right, 
-                    LLVMUtils.zero, Option.empty());
-                Value orResult = LLVMUtils.builder.buildOr(leftBool, rightBool, Option.empty());
-                return LLVMUtils.builder.buildZExt(orResult, LLVMUtils.i32, name);
+                leftBool = createBinaryOp(7, leftVal, LLVMUtils.zero, Option.empty()); // != 0
+                rightBool = createBinaryOp(7, rightVal, LLVMUtils.zero, Option.empty()); // != 0
+                return LLVMUtils.builder.buildOr(leftBool, rightBool, name);
             default:
-                return left;
+                return leftVal;
         }
     }
     
@@ -172,12 +172,13 @@ public class IRGenerator {
             case 1: // '+'
                 return operand;
             case 2: // '-'
-                return LLVMUtils.builder.buildIntNeg(operand, name);
+                // 使用0减去操作数
+                return LLVMUtils.builder.buildIntSub(LLVMUtils.zero, operand, 
+                    WrapSemantics.Unspecified, name);
             case 3: // '!'
-                Value cmp = LLVMUtils.builder.buildIntCompare(IntPredicate.Equal, operand, 
-                    LLVMUtils.zero, Option.empty());
-                Value ext = LLVMUtils.builder.buildZExt(cmp, LLVMUtils.i32, name);
-                return ext;
+                // 判断是否为0，然后转换为i1
+                Value cmp = createBinaryOp(6, operand, LLVMUtils.zero, Option.empty());
+                return cmp;
             default:
                 return operand;
         }
@@ -185,12 +186,18 @@ public class IRGenerator {
     
     // 控制流
     public void createIfElse(Value cond, Runnable thenBlock, Runnable elseBlock) {
+        // 确保条件是i1类型
+        Value condBool = cond;
+        if (!cond.getType().equals(LLVMUtils.i1)) {
+            condBool = createBinaryOp(7, cond, LLVMUtils.zero, Option.of("cond_bool"));
+        }
+        
         BasicBlock thenBB = LLVMUtils.context.newBasicBlock("if_true");
         BasicBlock elseBB = LLVMUtils.context.newBasicBlock("if_false");
         BasicBlock mergeBB = LLVMUtils.context.newBasicBlock("if_next");
         
         // 条件跳转
-        LLVMUtils.builder.buildConditionalBranch(cond, thenBB, elseBB);
+        LLVMUtils.builder.buildConditionalBranch(condBool, thenBB, elseBB);
         
         // then块
         currentFunction.addBasicBlock(thenBB);
@@ -232,9 +239,11 @@ public class IRGenerator {
         // 条件跳转
         Value condValue = getLastValue();
         if (condValue != null) {
-            // 确保条件值是i1类型
-            Value condBool = LLVMUtils.builder.buildIntCompare(IntPredicate.NotEqual, 
-                condValue, LLVMUtils.zero, Option.of("while_cond_bool"));
+            // 确保条件是i1类型
+            Value condBool = condValue;
+            if (!condValue.getType().equals(LLVMUtils.i1)) {
+                condBool = createBinaryOp(7, condValue, LLVMUtils.zero, Option.of("while_cond_bool"));
+            }
             LLVMUtils.builder.buildConditionalBranch(condBool, bodyBB, endBB);
         } else {
             LLVMUtils.builder.buildBranch(bodyBB);

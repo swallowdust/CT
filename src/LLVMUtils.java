@@ -1,13 +1,14 @@
 import org.antlr.v4.runtime.tree.TerminalNode;
 import org.llvm4j.llvm4j.*;
 import org.llvm4j.optional.Option;
-import org.llvm4j.llvm4j.enums.*;
 import java.util.*;
 
 public class LLVMUtils {
     public static Context context = new Context();
     public static IRBuilder builder = context.newIRBuilder();
-    public static Module module = context.newModule("module");
+    
+    // 使用全限定名解决Module冲突
+    public static org.llvm4j.llvm4j.Module module = context.newModule("module");
     
     public static IntegerType i32 = context.getInt32Type();
     public static IntegerType i1 = context.getInt1Type();
