@@ -13,6 +13,7 @@ public class MyVisitor extends SysYParserBaseVisitor<Value> {
     private Stack<BasicBlock> continueTargets;
     private Function currentFunction;
     private boolean isGlobalScope;
+    private int tempCounter;
     
     public MyVisitor(Context context, Module module) {
         this.context = context;
@@ -22,6 +23,7 @@ public class MyVisitor extends SysYParserBaseVisitor<Value> {
         this.breakTargets = new Stack<>();
         this.continueTargets = new Stack<>();
         this.isGlobalScope = true;
+        this.tempCounter = 0;
         enterScope(); // 全局作用域
     }
     
@@ -63,6 +65,10 @@ public class MyVisitor extends SysYParserBaseVisitor<Value> {
         return continueTargets.isEmpty() ? null : continueTargets.peek();
     }
     
+    private String newTempName() {
+        return "tmp_" + (tempCounter++);
+    }
+    
     @Override
     public Value visit(ParseTree tree) {
         return super.visit(tree);
@@ -86,11 +92,6 @@ public class MyVisitor extends SysYParserBaseVisitor<Value> {
             visit(funcDef);
         }
         
-        // 确保有main函数
-        if (module.getFunction("main") == null) {
-            throw new RuntimeException("No main function found");
-        }
-        
         return null;
     }
     
@@ -106,7 +107,6 @@ public class MyVisitor extends SysYParserBaseVisitor<Value> {
     
     @Override
     public Value visitConstDecl(SysYParser.ConstDeclContext ctx) {
-        // const int的处理与varDecl类似，const检查在语义分析阶段
         for (SysYParser.ConstDefContext constDef : ctx.constDef()) {
             visit(constDef);
         }
@@ -115,7 +115,7 @@ public class MyVisitor extends SysYParserBaseVisitor<Value> {
     
     @Override
     public Value visitConstDef(SysYParser.ConstDefContext ctx) {
-        String name = ctx.Ident().getText();
+        String name = ctx.IDENT().getText();
         Value initValue = visit(ctx.constInitVal());
         
         if (isGlobalScope) {
@@ -142,27 +142,38 @@ public class MyVisitor extends SysYParserBaseVisitor<Value> {
     }
     
     @Override
-    public Value visitVarDef(SysYParser.VarDefContext ctx) {
-        String name = ctx.Ident().getText();
+    public Value visitVarDefNoInit(SysYParser.VarDefNoInitContext ctx) {
+        String name = ctx.IDENT().getText();
         
         if (isGlobalScope) {
             // 全局变量
-            Type type = Type.getInt32Ty(context);
-            Value initValue = ctx.initVal() != null ? 
-                visit(ctx.initVal()) : 
-                builder.buildConstantInt(0, 32);
-            GlobalVariable gv = module.addGlobal(type, name);
+            GlobalVariable gv = module.addGlobal(Type.getInt32Ty(context), name);
+            gv.setInitializer(builder.buildConstantInt(0, 32));
+            addSymbol(name, gv);
+        } else {
+            // 局部变量
+            Value alloca = builder.buildAlloca(Type.getInt32Ty(context), name);
+            addSymbol(name, alloca);
+        }
+        return null;
+    }
+    
+    @Override
+    public Value visitVarDefInit(SysYParser.VarDefInitContext ctx) {
+        String name = ctx.IDENT().getText();
+        
+        if (isGlobalScope) {
+            // 全局变量
+            Value initValue = visit(ctx.initVal());
+            GlobalVariable gv = module.addGlobal(Type.getInt32Ty(context), name);
             gv.setInitializer(initValue);
             addSymbol(name, gv);
         } else {
             // 局部变量
             Value alloca = builder.buildAlloca(Type.getInt32Ty(context), name);
             addSymbol(name, alloca);
-            
-            if (ctx.initVal() != null) {
-                Value initValue = visit(ctx.initVal());
-                builder.buildStore(initValue, alloca);
-            }
+            Value initValue = visit(ctx.initVal());
+            builder.buildStore(initValue, alloca);
         }
         return null;
     }
@@ -187,8 +198,8 @@ public class MyVisitor extends SysYParserBaseVisitor<Value> {
     
     @Override
     public Value visitFuncDef(SysYParser.FuncDefContext ctx) {
-        String funcName = ctx.Ident().getText();
-        Type returnType = ctx.funcType().Void() != null ? 
+        String funcName = ctx.IDENT().getText();
+        Type returnType = ctx.funcType().VOID() != null ? 
             Type.getVoidTy(context) : Type.getInt32Ty(context);
         
         // 处理参数
@@ -198,7 +209,7 @@ public class MyVisitor extends SysYParserBaseVisitor<Value> {
         if (ctx.funcFParams() != null) {
             for (SysYParser.FuncFParamContext param : ctx.funcFParams().funcFParam()) {
                 paramTypes.add(Type.getInt32Ty(context));
-                paramNames.add(param.Ident().getText());
+                paramNames.add(param.IDENT().getText());
             }
         }
         
@@ -268,49 +279,36 @@ public class MyVisitor extends SysYParserBaseVisitor<Value> {
     }
     
     @Override
-    public Value visitStmt(SysYParser.StmtContext ctx) {
-        if (ctx.exp() != null && ctx.Semicolon() != null) {
-            // 表达式语句
+    public Value visitAssignStmt(SysYParser.AssignStmtContext ctx) {
+        Value lval = visit(ctx.lVal());
+        Value exp = visit(ctx.exp());
+        builder.buildStore(exp, lval);
+        return null;
+    }
+    
+    @Override
+    public Value visitExpStmt(SysYParser.ExpStmtContext ctx) {
+        if (ctx.exp() != null) {
             visit(ctx.exp());
-            return null;
-        } else if (ctx.block() != null) {
-            // 块语句
-            return visit(ctx.block());
-        } else if (ctx.ifStmt() != null) {
-            // if语句
-            return visit(ctx.ifStmt());
-        } else if (ctx.whileStmt() != null) {
-            // while语句
-            return visit(ctx.whileStmt());
-        } else if (ctx.breakStmt() != null) {
-            // break语句
-            return visit(ctx.breakStmt());
-        } else if (ctx.continueStmt() != null) {
-            // continue语句
-            return visit(ctx.continueStmt());
-        } else if (ctx.returnStmt() != null) {
-            // return语句
-            return visit(ctx.returnStmt());
-        } else if (ctx.lVal() != null && ctx.Assign() != null) {
-            // 赋值语句
-            Value lval = visit(ctx.lVal());
-            Value exp = visit(ctx.exp());
-            builder.buildStore(exp, lval);
-            return null;
         }
         return null;
+    }
+    
+    @Override
+    public Value visitBlockStmt(SysYParser.BlockStmtContext ctx) {
+        return visit(ctx.block());
     }
     
     @Override
     public Value visitIfStmt(SysYParser.IfStmtContext ctx) {
         // 创建基本块
         BasicBlock thenBlock = currentFunction.appendBasicBlock("if_then");
-        BasicBlock elseBlock = ctx.elseStmt() != null ? 
+        BasicBlock elseBlock = ctx.ELSE() != null ? 
             currentFunction.appendBasicBlock("if_else") : null;
         BasicBlock mergeBlock = currentFunction.appendBasicBlock("if_merge");
         
         // 条件表达式
-        Value cond = visit(ctx.exp());
+        Value cond = visit(ctx.cond());
         Value condBool = builder.buildICmp(IntPredicate.NE, cond, 
             builder.buildConstantInt(0, 32), "cond_");
         
@@ -323,7 +321,7 @@ public class MyVisitor extends SysYParserBaseVisitor<Value> {
         
         // then块
         builder.positionAt(thenBlock);
-        visit(ctx.stmt());
+        visit(ctx.stmt(0));
         if (!builder.getInsertBlock().isTerminated()) {
             builder.buildBr(mergeBlock);
         }
@@ -331,7 +329,7 @@ public class MyVisitor extends SysYParserBaseVisitor<Value> {
         // else块
         if (elseBlock != null) {
             builder.positionAt(elseBlock);
-            visit(ctx.elseStmt());
+            visit(ctx.stmt(1));
             if (!builder.getInsertBlock().isTerminated()) {
                 builder.buildBr(mergeBlock);
             }
@@ -346,11 +344,6 @@ public class MyVisitor extends SysYParserBaseVisitor<Value> {
     }
     
     @Override
-    public Value visitElseStmt(SysYParser.ElseStmtContext ctx) {
-        return visit(ctx.stmt());
-    }
-    
-    @Override
     public Value visitWhileStmt(SysYParser.WhileStmtContext ctx) {
         // 创建基本块
         BasicBlock condBlock = currentFunction.appendBasicBlock("while_cond");
@@ -362,7 +355,7 @@ public class MyVisitor extends SysYParserBaseVisitor<Value> {
         
         // 条件块
         builder.positionAt(condBlock);
-        Value cond = visit(ctx.exp());
+        Value cond = visit(ctx.cond());
         Value condBool = builder.buildICmp(IntPredicate.NE, cond, 
             builder.buildConstantInt(0, 32), "cond_");
         builder.buildCondBr(condBool, bodyBlock, afterBlock);
@@ -425,104 +418,18 @@ public class MyVisitor extends SysYParserBaseVisitor<Value> {
     }
     
     @Override
+    public Value visitCond(SysYParser.CondContext ctx) {
+        return visit(ctx.lOrExp());
+    }
+    
+    @Override
     public Value visitConstExp(SysYParser.ConstExpContext ctx) {
         return visit(ctx.addExp());
     }
     
     @Override
-    public Value visitAddExp(SysYParser.AddExpContext ctx) {
-        if (ctx.addExp() == null) {
-            return visit(ctx.mulExp());
-        }
-        
-        Value left = visit(ctx.addExp());
-        Value right = visit(ctx.mulExp());
-        
-        if (ctx.Add() != null) {
-            return builder.buildAdd(left, right, "tmp_");
-        } else {
-            return builder.buildSub(left, right, "tmp_");
-        }
-    }
-    
-    @Override
-    public Value visitMulExp(SysYParser.MulExpContext ctx) {
-        if (ctx.mulExp() == null) {
-            return visit(ctx.unaryExp());
-        }
-        
-        Value left = visit(ctx.mulExp());
-        Value right = visit(ctx.unaryExp());
-        
-        if (ctx.Mul() != null) {
-            return builder.buildMul(left, right, "tmp_");
-        } else if (ctx.Div() != null) {
-            return builder.buildSDiv(left, right, "tmp_");
-        } else {
-            return builder.buildSRem(left, right, "tmp_");
-        }
-    }
-    
-    @Override
-    public Value visitUnaryExp(SysYParser.UnaryExpContext ctx) {
-        if (ctx.primaryExp() != null) {
-            return visit(ctx.primaryExp());
-        } else if (ctx.funcCall() != null) {
-            return visit(ctx.funcCall());
-        } else if (ctx.unaryOp() != null) {
-            Value operand = visit(ctx.unaryExp());
-            
-            if (ctx.unaryOp().Add() != null) {
-                return operand; // +x = x
-            } else if (ctx.unaryOp().Sub() != null) {
-                return builder.buildSub(builder.buildConstantInt(0, 32), operand, "tmp_");
-            } else if (ctx.unaryOp().Not() != null) {
-                // 逻辑非：!x = (x == 0 ? 1 : 0)
-                Value zero = builder.buildConstantInt(0, 32);
-                Value cmp = builder.buildICmp(IntPredicate.EQ, operand, zero, "cond_");
-                return builder.buildSelect(cmp, 
-                    builder.buildConstantInt(1, 32), 
-                    builder.buildConstantInt(0, 32), 
-                    "not_");
-            }
-        }
-        return null;
-    }
-    
-    @Override
-    public Value visitFuncCall(SysYParser.FuncCallContext ctx) {
-        String funcName = ctx.Ident().getText();
-        Function func = module.getFunction(funcName);
-        
-        if (func == null) {
-            throw new RuntimeException("Function " + funcName + " not declared");
-        }
-        
-        List<Value> args = new ArrayList<>();
-        if (ctx.funcRParams() != null) {
-            for (SysYParser.ExpContext exp : ctx.funcRParams().exp()) {
-                args.add(visit(exp));
-            }
-        }
-        
-        return builder.buildCall(func, args.toArray(new Value[0]), "call_");
-    }
-    
-    @Override
-    public Value visitPrimaryExp(SysYParser.PrimaryExpContext ctx) {
-        if (ctx.exp() != null) {
-            return visit(ctx.exp());
-        } else if (ctx.lVal() != null) {
-            return visit(ctx.lVal());
-        } else if (ctx.number() != null) {
-            return visit(ctx.number());
-        }
-        return null;
-    }
-    
-    @Override
     public Value visitLVal(SysYParser.LValContext ctx) {
-        String name = ctx.Ident().getText();
+        String name = ctx.IDENT().getText();
         Value symbol = getSymbol(name);
         
         if (symbol == null) {
@@ -538,8 +445,18 @@ public class MyVisitor extends SysYParserBaseVisitor<Value> {
     }
     
     @Override
-    public Value visitNumber(SysYParser.NumberContext ctx) {
-        String text = ctx.getText();
+    public Value visitPrimaryExpr(SysYParser.PrimaryExprContext ctx) {
+        if (ctx.L_PAREN() != null) {
+            return visit(ctx.exp());
+        } else if (ctx.lVal() != null) {
+            return visit(ctx.lVal());
+        } else if (ctx.INT_CONST() != null) {
+            return parseIntConst(ctx.INT_CONST().getText());
+        }
+        return null;
+    }
+    
+    private Value parseIntConst(String text) {
         int value;
         
         if (text.startsWith("0x") || text.startsWith("0X")) {
@@ -557,20 +474,96 @@ public class MyVisitor extends SysYParserBaseVisitor<Value> {
     }
     
     @Override
-    public Value visitRelExp(SysYParser.RelExpContext ctx) {
-        if (ctx.relExp() == null) {
-            return visit(ctx.addExp());
+    public Value visitFuncCall(SysYParser.FuncCallContext ctx) {
+        String funcName = ctx.IDENT().getText();
+        Function func = module.getFunction(funcName);
+        
+        if (func == null) {
+            throw new RuntimeException("Function " + funcName + " not declared");
         }
         
+        List<Value> args = new ArrayList<>();
+        if (ctx.funcRParams() != null) {
+            for (SysYParser.ExpContext exp : ctx.funcRParams().exp()) {
+                args.add(visit(exp));
+            }
+        }
+        
+        return builder.buildCall(func, args.toArray(new Value[0]), "call_");
+    }
+    
+    @Override
+    public Value visitUnaryExpr(SysYParser.UnaryExprContext ctx) {
+        Value operand = visit(ctx.unaryExp());
+        
+        if (ctx.unaryOp().PLUS() != null) {
+            return operand; // +x = x
+        } else if (ctx.unaryOp().MINUS() != null) {
+            return builder.buildSub(builder.buildConstantInt(0, 32), operand, "tmp_");
+        } else if (ctx.unaryOp().NOT() != null) {
+            // 逻辑非：!x = (x == 0 ? 1 : 0)
+            Value zero = builder.buildConstantInt(0, 32);
+            Value cmp = builder.buildICmp(IntPredicate.EQ, operand, zero, "cond_");
+            return builder.buildSelect(cmp, 
+                builder.buildConstantInt(1, 32), 
+                builder.buildConstantInt(0, 32), 
+                "not_");
+        }
+        return null;
+    }
+    
+    @Override
+    public Value visitMulToAdd(SysYParser.MulToAddContext ctx) {
+        return visit(ctx.unaryExp());
+    }
+    
+    @Override
+    public Value visitMulExpr(SysYParser.MulExprContext ctx) {
+        Value left = visit(ctx.mulExp());
+        Value right = visit(ctx.unaryExp());
+        
+        if (ctx.MUL() != null) {
+            return builder.buildMul(left, right, newTempName());
+        } else if (ctx.DIV() != null) {
+            return builder.buildSDiv(left, right, newTempName());
+        } else {
+            return builder.buildSRem(left, right, newTempName());
+        }
+    }
+    
+    @Override
+    public Value visitAddToRel(SysYParser.AddToRelContext ctx) {
+        return visit(ctx.mulExp());
+    }
+    
+    @Override
+    public Value visitAddExpr(SysYParser.AddExprContext ctx) {
+        Value left = visit(ctx.addExp());
+        Value right = visit(ctx.mulExp());
+        
+        if (ctx.PLUS() != null) {
+            return builder.buildAdd(left, right, newTempName());
+        } else {
+            return builder.buildSub(left, right, newTempName());
+        }
+    }
+    
+    @Override
+    public Value visitRelToEq(SysYParser.RelToEqContext ctx) {
+        return visit(ctx.addExp());
+    }
+    
+    @Override
+    public Value visitRelExpr(SysYParser.RelExprContext ctx) {
         Value left = visit(ctx.relExp());
         Value right = visit(ctx.addExp());
         
         IntPredicate predicate;
-        if (ctx.Lt() != null) {
+        if (ctx.LT() != null) {
             predicate = IntPredicate.SLT;
-        } else if (ctx.Gt() != null) {
+        } else if (ctx.GT() != null) {
             predicate = IntPredicate.SGT;
-        } else if (ctx.Le() != null) {
+        } else if (ctx.LE() != null) {
             predicate = IntPredicate.SLE;
         } else {
             predicate = IntPredicate.SGE;
@@ -582,15 +575,16 @@ public class MyVisitor extends SysYParserBaseVisitor<Value> {
     }
     
     @Override
-    public Value visitEqExp(SysYParser.EqExpContext ctx) {
-        if (ctx.eqExp() == null) {
-            return visit(ctx.relExp());
-        }
-        
+    public Value visitEqToLAnd(SysYParser.EqToLAndContext ctx) {
+        return visit(ctx.relExp());
+    }
+    
+    @Override
+    public Value visitEqExpr(SysYParser.EqExprContext ctx) {
         Value left = visit(ctx.eqExp());
         Value right = visit(ctx.relExp());
         
-        IntPredicate predicate = ctx.Eq() != null ? 
+        IntPredicate predicate = ctx.EQ() != null ? 
             IntPredicate.EQ : IntPredicate.NE;
         
         Value cmp = builder.buildICmp(predicate, left, right, "cmp_");
@@ -598,16 +592,17 @@ public class MyVisitor extends SysYParserBaseVisitor<Value> {
     }
     
     @Override
-    public Value visitLAndExp(SysYParser.LAndExpContext ctx) {
-        if (ctx.lAndExp() == null) {
-            return visit(ctx.eqExp());
-        }
-        
+    public Value visitLAndToLOr(SysYParser.LAndToLOrContext ctx) {
+        return visit(ctx.eqExp());
+    }
+    
+    @Override
+    public Value visitLAndExpr(SysYParser.LAndExprContext ctx) {
         // 短路求值：A && B
         Value left = visit(ctx.lAndExp());
         
         // 创建基本块
-        BasicBlock trueBlock = currentFunction.appendBasicBlock("and_true");
+        BasicBlock rightBlock = currentFunction.appendBasicBlock("and_right");
         BasicBlock falseBlock = currentFunction.appendBasicBlock("and_false");
         BasicBlock mergeBlock = currentFunction.appendBasicBlock("and_merge");
         
@@ -615,15 +610,15 @@ public class MyVisitor extends SysYParserBaseVisitor<Value> {
         Value leftBool = builder.buildICmp(IntPredicate.NE, left, 
             builder.buildConstantInt(0, 32), "cond_");
         
-        // 左表达式为假，直接跳转到false块
-        builder.buildCondBr(leftBool, trueBlock, falseBlock);
+        // 左表达式为真，计算右表达式
+        builder.buildCondBr(leftBool, rightBlock, falseBlock);
         
-        // 处理右表达式
-        builder.positionAt(trueBlock);
+        // 计算右表达式
+        builder.positionAt(rightBlock);
         Value right = visit(ctx.eqExp());
         Value rightBool = builder.buildICmp(IntPredicate.NE, right, 
             builder.buildConstantInt(0, 32), "cond_");
-        builder.buildCondBr(rightBool, mergeBlock, falseBlock);
+        builder.buildBr(mergeBlock);
         
         // false块
         builder.positionAt(falseBlock);
@@ -634,39 +629,35 @@ public class MyVisitor extends SysYParserBaseVisitor<Value> {
         
         // 使用phi节点合并结果
         PHINode phi = builder.buildPhi(Type.getInt32Ty(context), "and_result");
-        phi.addIncoming(builder.buildConstantInt(1, 32), trueBlock);
+        phi.addIncoming(rightBool, rightBlock);
         phi.addIncoming(builder.buildConstantInt(0, 32), falseBlock);
         
         return phi;
     }
     
     @Override
-    public Value visitLOrExp(SysYParser.LOrExpContext ctx) {
-        if (ctx.lOrExp() == null) {
-            return visit(ctx.lAndExp());
-        }
-        
+    public Value visitLOrExpr(SysYParser.LOrExprContext ctx) {
         // 短路求值：A || B
         Value left = visit(ctx.lOrExp());
         
         // 创建基本块
+        BasicBlock rightBlock = currentFunction.appendBasicBlock("or_right");
         BasicBlock trueBlock = currentFunction.appendBasicBlock("or_true");
-        BasicBlock falseBlock = currentFunction.appendBasicBlock("or_false");
         BasicBlock mergeBlock = currentFunction.appendBasicBlock("or_merge");
         
         // 判断左表达式
         Value leftBool = builder.buildICmp(IntPredicate.NE, left, 
             builder.buildConstantInt(0, 32), "cond_");
         
-        // 左表达式为真，直接跳转到true块
-        builder.buildCondBr(leftBool, trueBlock, falseBlock);
+        // 左表达式为真，直接为真
+        builder.buildCondBr(leftBool, trueBlock, rightBlock);
         
-        // 处理右表达式
-        builder.positionAt(falseBlock);
+        // 计算右表达式
+        builder.positionAt(rightBlock);
         Value right = visit(ctx.lAndExp());
         Value rightBool = builder.buildICmp(IntPredicate.NE, right, 
             builder.buildConstantInt(0, 32), "cond_");
-        builder.buildCondBr(rightBool, trueBlock, mergeBlock);
+        builder.buildBr(mergeBlock);
         
         // true块
         builder.positionAt(trueBlock);
@@ -677,8 +668,8 @@ public class MyVisitor extends SysYParserBaseVisitor<Value> {
         
         // 使用phi节点合并结果
         PHINode phi = builder.buildPhi(Type.getInt32Ty(context), "or_result");
+        phi.addIncoming(rightBool, rightBlock);
         phi.addIncoming(builder.buildConstantInt(1, 32), trueBlock);
-        phi.addIncoming(builder.buildConstantInt(0, 32), falseBlock);
         
         return phi;
     }
