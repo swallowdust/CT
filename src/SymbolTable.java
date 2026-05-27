@@ -1,39 +1,32 @@
 import org.llvm4j.llvm4j.Value;
-import org.llvm4j.llvm4j.Function;
-import org.llvm4j.llvm4j.BasicBlock;
-
 import java.util.*;
 
 public class SymbolTable {
-    private Stack<Map<String, Value>> scopes = new Stack<>();
-    private Stack<Map<String, Boolean>> isConstMap = new Stack<>();
-    
-    // 用于循环控制
-    private Stack<BasicBlock> loopCondBlocks = new Stack<>();
-    private Stack<BasicBlock> loopEndBlocks = new Stack<>();
+    private Stack<Map<String, Value>> scopes;
+    private Stack<BasicBlock> breakTargets;    // break跳转目标
+    private Stack<BasicBlock> continueTargets; // continue跳转目标
     
     public SymbolTable() {
-        enterScope();
+        scopes = new Stack<>();
+        breakTargets = new Stack<>();
+        continueTargets = new Stack<>();
+        enterScope(); // 全局作用域
     }
     
     public void enterScope() {
         scopes.push(new HashMap<>());
-        isConstMap.push(new HashMap<>());
     }
     
     public void exitScope() {
-        if (scopes.size() > 1) {
-            scopes.pop();
-            isConstMap.pop();
-        }
+        scopes.pop();
     }
     
-    public void addSymbol(String name, Value value, boolean isConst) {
+    public void addSymbol(String name, Value value) {
         scopes.peek().put(name, value);
-        isConstMap.peek().put(name, isConst);
     }
     
-    public Value lookup(String name) {
+    public Value getSymbol(String name) {
+        // 从内向外查找
         for (int i = scopes.size() - 1; i >= 0; i--) {
             Value value = scopes.get(i).get(name);
             if (value != null) return value;
@@ -41,40 +34,22 @@ public class SymbolTable {
         return null;
     }
     
-    public boolean isConst(String name) {
-        for (int i = isConstMap.size() - 1; i >= 0; i--) {
-            Boolean isConst = isConstMap.get(i).get(name);
-            if (isConst != null) return isConst;
-        }
-        return false;
+    // 循环控制相关
+    public void pushLoop(BasicBlock breakTarget, BasicBlock continueTarget) {
+        breakTargets.push(breakTarget);
+        continueTargets.push(continueTarget);
     }
     
-    public boolean isInCurrentScope(String name) {
-        return scopes.peek().containsKey(name);
+    public void popLoop() {
+        breakTargets.pop();
+        continueTargets.pop();
     }
     
-    // 循环控制
-    public void enterLoop(BasicBlock condBlock, BasicBlock endBlock) {
-        loopCondBlocks.push(condBlock);
-        loopEndBlocks.push(endBlock);
+    public BasicBlock getCurrentBreakTarget() {
+        return breakTargets.isEmpty() ? null : breakTargets.peek();
     }
     
-    public void exitLoop() {
-        if (!loopCondBlocks.isEmpty()) {
-            loopCondBlocks.pop();
-            loopEndBlocks.pop();
-        }
-    }
-    
-    public BasicBlock getCurrentLoopCondBlock() {
-        return loopCondBlocks.isEmpty() ? null : loopCondBlocks.peek();
-    }
-    
-    public BasicBlock getCurrentLoopEndBlock() {
-        return loopEndBlocks.isEmpty() ? null : loopEndBlocks.peek();
-    }
-    
-    public boolean inLoop() {
-        return !loopCondBlocks.isEmpty();
+    public BasicBlock getCurrentContinueTarget() {
+        return continueTargets.isEmpty() ? null : continueTargets.peek();
     }
 }
