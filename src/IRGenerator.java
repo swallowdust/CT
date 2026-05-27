@@ -316,4 +316,10 @@ public class IRGenerator {
     public BasicBlock getCurrentBlock() {
         return currentBlock;
     }
+    public String getModuleIR() {
+    // 将Module转换为字符串
+    StringWriter writer = new StringWriter();
+    LLVMUtils.module.print(writer);
+    return writer.toString();
+}
 }
