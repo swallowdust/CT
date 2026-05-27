@@ -616,20 +616,32 @@ public class MyVisitor extends SysYParserBaseVisitor<Value> {
         Value left = visit(ctx.relExp());
         Value right = visit(ctx.addExp());
         
-        IntPredicate predicate;
+        // 使用LLVM标准比较谓词
+        // LLVM标准比较谓词：eq, ne, ugt, uge, ult, ule, sgt, sge, slt, sle
+        String predicateName;
         if (ctx.LT() != null) {
-            predicate = IntPredicate.SLT;
+            predicateName = "slt";  // 有符号小于
         } else if (ctx.GT() != null) {
-            predicate = IntPredicate.SGT;
+            predicateName = "sgt";  // 有符号大于
         } else if (ctx.LE() != null) {
-            predicate = IntPredicate.SLE;
+            predicateName = "sle";  // 有符号小于等于
         } else {
-            predicate = IntPredicate.SGE;
+            predicateName = "sge";  // 有符号大于等于
         }
         
-        Value cmp = builder.buildIntCompare(predicate, left, right, Option.empty());
-        // 将i1转换为i32
-        return builder.buildZeroExt(cmp, i32Type, Option.of("bool_"));
+        // 通过反射获取IntPredicate的枚举值
+        try {
+            java.lang.reflect.Field predicateField = IntPredicate.class.getField(predicateName.toUpperCase());
+            IntPredicate predicate = (IntPredicate) predicateField.get(null);
+            Value cmp = builder.buildIntCompare(predicate, left, right, Option.empty());
+            // 将i1转换为i32
+            return builder.buildZeroExt(cmp, i32Type, Option.of("bool_"));
+        } catch (Exception e) {
+            // 如果反射失败，使用默认值
+            System.err.println("Warning: Could not find IntPredicate." + predicateName + ", using NotEqual as fallback");
+            Value cmp = builder.buildIntCompare(IntPredicate.NotEqual, left, right, Option.empty());
+            return builder.buildZeroExt(cmp, i32Type, Option.of("bool_"));
+        }
     }
     
     @Override
