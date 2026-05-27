@@ -3,7 +3,6 @@ import org.antlr.v4.runtime.tree.*;
 import org.llvm4j.llvm4j.*;
 import org.llvm4j.optional.Option;
 import java.io.*;
-import java.nio.file.*;
 
 public class Main {
     public static void main(String[] args) {
@@ -30,17 +29,17 @@ public class Main {
             ParseTree tree = parser.compUnit();
             
             // 创建LLVM上下文和模块
-            Context context = Context.create();
+            Context context = new Context();
             Module module = context.newModule("module");
             
             // 创建Visitor
-            MyVisitor visitor = new MyVisitor(context, module);
+            MyVisitor visitor = new MyVisitor(context, module, new File(outputFile));
             
             // 遍历语法树生成IR
             visitor.visit(tree);
             
             // 输出IR到文件
-            module.dump(outputFile);
+            module.dump(Option.of(new File(outputFile)));
             
             System.out.println("LLVM IR generated successfully: " + outputFile);
             

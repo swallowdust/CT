@@ -5,6 +5,7 @@ import org.llvm4j.optional.Option;
 import org.llvm4j.optional.None;
 import org.llvm4j.optional.Some;
 import java.util.*;
+import java.io.File;
 
 public class MyVisitor extends SysYParserBaseVisitor<Value> {
     private Context context;
@@ -16,16 +17,25 @@ public class MyVisitor extends SysYParserBaseVisitor<Value> {
     private Function currentFunction;
     private boolean isGlobalScope;
     private int tempCounter;
+    private File outputFile;
+    private IntegerType i32Type;
+    private ConstantInt zeroConst;
     
-    public MyVisitor(Context context, Module module) {
+    public MyVisitor(Context context, Module module, File outputFile) {
         this.context = context;
         this.module = module;
+        this.outputFile = outputFile;
         this.builder = context.newIRBuilder();
         this.symbolTable = new Stack<>();
         this.breakTargets = new Stack<>();
         this.continueTargets = new Stack<>();
         this.isGlobalScope = true;
         this.tempCounter = 0;
+        
+        // 初始化常用类型和常量
+        this.i32Type = context.getInt32Type();
+        this.zeroConst = i32Type.getConstant(0, false);
+        
         enterScope(); // 全局作用域
     }
     
@@ -71,13 +81,8 @@ public class MyVisitor extends SysYParserBaseVisitor<Value> {
         return "tmp_" + (tempCounter++);
     }
     
-    // 创建Option类型的名称
-    private Option<String> optName(String name) {
-        return name != null ? Option.of(name) : Option.empty();
-    }
-    
     // 解析整数常量
-    private Value parseIntConst(String text) {
+    private ConstantInt parseIntConst(String text) {
         int value;
         
         if (text.startsWith("0x") || text.startsWith("0X")) {
@@ -92,7 +97,12 @@ public class MyVisitor extends SysYParserBaseVisitor<Value> {
         }
         
         // 创建常量整数
-        return ConstantInt.get(context.getInt32Type(), value);
+        return i32Type.getConstant(value, false);
+    }
+    
+    // 获取常量整数
+    private ConstantInt getConstInt(int value) {
+        return i32Type.getConstant(value, false);
     }
     
     @Override
@@ -146,12 +156,12 @@ public class MyVisitor extends SysYParserBaseVisitor<Value> {
         
         if (isGlobalScope) {
             // 全局常量
-            GlobalVariable gv = module.addGlobalVariable(name, context.getInt32Type(), Option.empty());
+            GlobalVariable gv = module.addGlobalVariable(name, i32Type, Option.empty()).unwrap();
             gv.setInitializer((Constant)initValue);
             addSymbol(name, gv);
         } else {
             // 局部常量
-            Value alloca = builder.buildAlloca(context.getInt32Type(), Option.of(name)).unwrap();
+            Value alloca = builder.buildAlloca(i32Type, Option.of(name)).unwrap();
             builder.buildStore(alloca, initValue);
             addSymbol(name, alloca);
         }
@@ -172,12 +182,12 @@ public class MyVisitor extends SysYParserBaseVisitor<Value> {
         
         if (isGlobalScope) {
             // 全局变量
-            GlobalVariable gv = module.addGlobalVariable(name, context.getInt32Type(), Option.empty());
-            gv.setInitializer(ConstantInt.get(context.getInt32Type(), 0));
+            GlobalVariable gv = module.addGlobalVariable(name, i32Type, Option.empty()).unwrap();
+            gv.setInitializer(zeroConst);
             addSymbol(name, gv);
         } else {
             // 局部变量
-            Value alloca = builder.buildAlloca(context.getInt32Type(), Option.of(name)).unwrap();
+            Value alloca = builder.buildAlloca(i32Type, Option.of(name)).unwrap();
             addSymbol(name, alloca);
         }
         return null;
@@ -190,12 +200,12 @@ public class MyVisitor extends SysYParserBaseVisitor<Value> {
         if (isGlobalScope) {
             // 全局变量
             Value initValue = visit(ctx.initVal());
-            GlobalVariable gv = module.addGlobalVariable(name, context.getInt32Type(), Option.empty());
+            GlobalVariable gv = module.addGlobalVariable(name, i32Type, Option.empty()).unwrap();
             gv.setInitializer((Constant)initValue);
             addSymbol(name, gv);
         } else {
             // 局部变量
-            Value alloca = builder.buildAlloca(context.getInt32Type(), Option.of(name)).unwrap();
+            Value alloca = builder.buildAlloca(i32Type, Option.of(name)).unwrap();
             addSymbol(name, alloca);
             Value initValue = visit(ctx.initVal());
             builder.buildStore(alloca, initValue);
@@ -209,7 +219,7 @@ public class MyVisitor extends SysYParserBaseVisitor<Value> {
             return visit(ctx.exp());
         }
         // 数组初始化暂不处理
-        return ConstantInt.get(context.getInt32Type(), 0);
+        return zeroConst;
     }
     
     @Override
@@ -218,14 +228,14 @@ public class MyVisitor extends SysYParserBaseVisitor<Value> {
             return visit(ctx.constExp());
         }
         // 数组初始化暂不处理
-        return ConstantInt.get(context.getInt32Type(), 0);
+        return zeroConst;
     }
     
     @Override
     public Value visitFuncDef(SysYParser.FuncDefContext ctx) {
         String funcName = ctx.IDENT().getText();
         Type returnType = ctx.funcType().VOID() != null ? 
-            Type.getVoidTy(context) : context.getInt32Type();
+            Type.getVoidTy(context) : i32Type;
         
         // 处理参数
         List<Type> paramTypes = new ArrayList<>();
@@ -233,7 +243,7 @@ public class MyVisitor extends SysYParserBaseVisitor<Value> {
         
         if (ctx.funcFParams() != null) {
             for (SysYParser.FuncFParamContext param : ctx.funcFParams().funcFParam()) {
-                paramTypes.add(context.getInt32Type());
+                paramTypes.add(i32Type);
                 paramNames.add(param.IDENT().getText());
             }
         }
@@ -253,13 +263,14 @@ public class MyVisitor extends SysYParserBaseVisitor<Value> {
         
         // 创建入口基本块
         BasicBlock entryBlock = context.newBasicBlock(funcName + "Entry");
+        func.addBasicBlock(entryBlock);
         builder.positionAfter(entryBlock);
         
         // 处理参数
         int i = 0;
         for (Argument arg : func.getArguments()) {
             arg.setName(paramNames.get(i));
-            Value alloca = builder.buildAlloca(context.getInt32Type(), Option.of(paramNames.get(i))).unwrap();
+            Value alloca = builder.buildAlloca(i32Type, Option.of(paramNames.get(i))).unwrap();
             builder.buildStore(alloca, arg);
             addSymbol(paramNames.get(i), alloca);
             i++;
@@ -269,12 +280,11 @@ public class MyVisitor extends SysYParserBaseVisitor<Value> {
         visit(ctx.block());
         
         // 如果函数没有返回语句，添加默认返回
-        BasicBlock currentBlock = builder.getInsertionBlock().unwrap();
-        if (!currentBlock.isTerminated()) {
+        if (!entryBlock.isTerminated()) {
             if (returnType.isVoidTy()) {
-                builder.buildRetVoid();
+                builder.buildReturn(Option.empty());
             } else {
-                builder.buildRet(ConstantInt.get(context.getInt32Type(), 0));
+                builder.buildReturn(Option.of(zeroConst));
             }
         }
         
@@ -310,9 +320,10 @@ public class MyVisitor extends SysYParserBaseVisitor<Value> {
     
     @Override
     public Value visitAssignStmt(SysYParser.AssignStmtContext ctx) {
-        Value lvalAddr = getSymbol(ctx.lVal().IDENT().getText());
+        String varName = ctx.lVal().IDENT().getText();
+        Value lvalAddr = getSymbol(varName);
         if (lvalAddr == null) {
-            throw new RuntimeException("Variable not found: " + ctx.lVal().IDENT().getText());
+            throw new RuntimeException("Variable not found: " + varName);
         }
         Value exp = visit(ctx.exp());
         builder.buildStore(lvalAddr, exp);
@@ -344,8 +355,7 @@ public class MyVisitor extends SysYParserBaseVisitor<Value> {
         BasicBlock mergeBlock = context.newBasicBlock("if_merge");
         
         // 将条件转换为布尔值
-        Value zero = ConstantInt.get(context.getInt32Type(), 0);
-        Value condBool = builder.buildIntCompare(IntPredicate.NotEqual, cond, zero, Option.empty());
+        Value condBool = builder.buildIntCompare(IntPredicate.NotEqual, cond, zeroConst, Option.empty()).unwrap();
         
         // 条件跳转
         if (elseBlock != null) {
@@ -355,27 +365,34 @@ public class MyVisitor extends SysYParserBaseVisitor<Value> {
         }
         
         // then块
+        currentFunction.addBasicBlock(thenBlock);
         builder.positionAfter(thenBlock);
         visit(ctx.stmt(0));
-        if (!builder.getInsertionBlock().unwrap().isTerminated()) {
+        if (!thenBlock.isTerminated()) {
             builder.buildBranch(mergeBlock);
         }
         
         // else块
         if (elseBlock != null) {
+            currentFunction.addBasicBlock(elseBlock);
             builder.positionAfter(elseBlock);
             visit(ctx.stmt(1));
-            if (!builder.getInsertionBlock().unwrap().isTerminated()) {
+            if (!elseBlock.isTerminated()) {
                 builder.buildBranch(mergeBlock);
             }
         }
         
         // merge块
-        if (!builder.getInsertionBlock().unwrap().isTerminated()) {
+        currentFunction.addBasicBlock(mergeBlock);
+        if (!getCurrentBlock().isTerminated()) {
             builder.positionAfter(mergeBlock);
         }
         
         return null;
+    }
+    
+    private BasicBlock getCurrentBlock() {
+        return builder.getInsertionBlock().unwrap();
     }
     
     @Override
@@ -389,23 +406,25 @@ public class MyVisitor extends SysYParserBaseVisitor<Value> {
         builder.buildBranch(condBlock);
         
         // 条件块
+        currentFunction.addBasicBlock(condBlock);
         builder.positionAfter(condBlock);
         Value cond = visit(ctx.cond());
-        Value zero = ConstantInt.get(context.getInt32Type(), 0);
-        Value condBool = builder.buildIntCompare(IntPredicate.NotEqual, cond, zero, Option.empty());
+        Value condBool = builder.buildIntCompare(IntPredicate.NotEqual, cond, zeroConst, Option.empty()).unwrap();
         builder.buildConditionalBranch(condBool, bodyBlock, afterBlock);
         
         // 保存循环信息
         pushLoop(afterBlock, condBlock);
         
         // 循环体
+        currentFunction.addBasicBlock(bodyBlock);
         builder.positionAfter(bodyBlock);
         visit(ctx.stmt());
-        if (!builder.getInsertionBlock().unwrap().isTerminated()) {
+        if (!bodyBlock.isTerminated()) {
             builder.buildBranch(condBlock); // 循环回到条件判断
         }
         
         // 循环后
+        currentFunction.addBasicBlock(afterBlock);
         builder.positionAfter(afterBlock);
         
         // 弹出循环信息
@@ -440,9 +459,9 @@ public class MyVisitor extends SysYParserBaseVisitor<Value> {
     public Value visitReturnStmt(SysYParser.ReturnStmtContext ctx) {
         if (ctx.exp() != null) {
             Value retValue = visit(ctx.exp());
-            builder.buildRet(retValue);
+            builder.buildReturn(Option.of(retValue));
         } else {
-            builder.buildRetVoid();
+            builder.buildReturn(Option.empty());
         }
         return null;
     }
@@ -481,14 +500,15 @@ public class MyVisitor extends SysYParserBaseVisitor<Value> {
     
     @Override
     public Value visitPrimaryExpr(SysYParser.PrimaryExprContext ctx) {
-        if (ctx.L_PAREN() != null) {
-            return visit(ctx.exp());
-        } else if (ctx.lVal() != null) {
-            return visit(ctx.lVal());
-        } else if (ctx.INT_CONST() != null) {
-            return parseIntConst(ctx.INT_CONST().getText());
+        if (ctx.getChild(0) instanceof SysYParser.ExpContext) {
+            return visit(ctx.getChild(0));
+        } else if (ctx.getChild(0) instanceof SysYParser.LValContext) {
+            return visit(ctx.getChild(0));
+        } else {
+            // 应该是数字
+            TerminalNode intNode = (TerminalNode) ctx.getChild(0);
+            return parseIntConst(intNode.getText());
         }
-        return null;
     }
     
     @Override
@@ -520,14 +540,12 @@ public class MyVisitor extends SysYParserBaseVisitor<Value> {
         if (ctx.unaryOp().PLUS() != null) {
             return operand; // +x = x
         } else if (ctx.unaryOp().MINUS() != null) {
-            Value zero = ConstantInt.get(context.getInt32Type(), 0);
-            return builder.buildIntSub(zero, operand, WrapSemantics.Unspecified, Option.of("tmp_")).unwrap();
+            return builder.buildIntSub(zeroConst, operand, WrapSemantics.Unspecified, Option.of("tmp_")).unwrap();
         } else if (ctx.unaryOp().NOT() != null) {
             // 逻辑非：!x = (x == 0 ? 1 : 0)
-            Value zero = ConstantInt.get(context.getInt32Type(), 0);
-            Value cmp = builder.buildIntCompare(IntPredicate.Equal, operand, zero, Option.empty()).unwrap();
-            Value one = ConstantInt.get(context.getInt32Type(), 1);
-            Value zero2 = ConstantInt.get(context.getInt32Type(), 0);
+            Value cmp = builder.buildIntCompare(IntPredicate.Equal, operand, zeroConst, Option.empty()).unwrap();
+            Value one = getConstInt(1);
+            Value zero2 = getConstInt(0);
             return builder.buildSelect(cmp, one, zero2, Option.of("not_")).unwrap();
         }
         return null;
@@ -592,7 +610,7 @@ public class MyVisitor extends SysYParserBaseVisitor<Value> {
         
         Value cmp = builder.buildIntCompare(predicate, left, right, Option.empty()).unwrap();
         // 将i1转换为i32
-        return builder.buildZeroExt(cmp, context.getInt32Type(), Option.of("bool_")).unwrap();
+        return builder.buildZeroExt(cmp, i32Type, Option.of("bool_")).unwrap();
     }
     
     @Override
@@ -609,10 +627,10 @@ public class MyVisitor extends SysYParserBaseVisitor<Value> {
             IntPredicate.Equal : IntPredicate.NotEqual;
         
         Value cmp = builder.buildIntCompare(predicate, left, right, Option.empty()).unwrap();
-        return builder.buildZeroExt(cmp, context.getInt32Type(), Option.of("bool_")).unwrap();
+        return builder.buildZeroExt(cmp, i32Type, Option.of("bool_")).unwrap();
     }
     
-    // 注意：短路求值需要更复杂的控制流，这里简化处理
+    // 简化短路求值
     @Override
     public Value visitLAndToLOr(SysYParser.LAndToLOrContext ctx) {
         return visit(ctx.eqExp());
@@ -625,9 +643,8 @@ public class MyVisitor extends SysYParserBaseVisitor<Value> {
         Value right = visit(ctx.eqExp());
         
         // 转换为布尔值
-        Value zero = ConstantInt.get(context.getInt32Type(), 0);
-        Value leftBool = builder.buildIntCompare(IntPredicate.NotEqual, left, zero, Option.empty()).unwrap();
-        Value rightBool = builder.buildIntCompare(IntPredicate.NotEqual, right, zero, Option.empty()).unwrap();
+        Value leftBool = builder.buildIntCompare(IntPredicate.NotEqual, left, zeroConst, Option.empty()).unwrap();
+        Value rightBool = builder.buildIntCompare(IntPredicate.NotEqual, right, zeroConst, Option.empty()).unwrap();
         
         // 逻辑与：left && right = (left != 0 && right != 0)
         return builder.buildLogicalAnd(leftBool, rightBool, Option.of("and_")).unwrap();
@@ -640,9 +657,8 @@ public class MyVisitor extends SysYParserBaseVisitor<Value> {
         Value right = visit(ctx.lAndExp());
         
         // 转换为布尔值
-        Value zero = ConstantInt.get(context.getInt32Type(), 0);
-        Value leftBool = builder.buildIntCompare(IntPredicate.NotEqual, left, zero, Option.empty()).unwrap();
-        Value rightBool = builder.buildIntCompare(IntPredicate.NotEqual, right, zero, Option.empty()).unwrap();
+        Value leftBool = builder.buildIntCompare(IntPredicate.NotEqual, left, zeroConst, Option.empty()).unwrap();
+        Value rightBool = builder.buildIntCompare(IntPredicate.NotEqual, right, zeroConst, Option.empty()).unwrap();
         
         // 逻辑或：left || right = (left != 0 || right != 0)
         return builder.buildLogicalOr(leftBool, rightBool, Option.of("or_")).unwrap();
