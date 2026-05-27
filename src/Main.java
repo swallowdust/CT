@@ -1,6 +1,11 @@
+// Main.java
+package compiler;
+
 import org.antlr.v4.runtime.*;
 import org.antlr.v4.runtime.tree.ParseTree;
-import java.io.IOException;
+import org.llvm4j.llvm4j.*;
+
+import java.io.*;
 
 public class Main {
     public static void main(String[] args) {
@@ -17,14 +22,24 @@ public class Main {
             SysYParser parser = new SysYParser(tokens);
             ParseTree tree = parser.compUnit();
             
-            // 2. 生成IR
+            // 2. 生成LLVM IR
             IRGenerator generator = new IRGenerator();
             generator.generateIR(tree);
             
-            // 3. 输出IR
-            generator.dumpModule(args[1]);
+            // 3. 从LLVM IR生成RISC-V汇编
+            Module module = generator.getModule();
+            RiscVCodeGenerator riscvGenerator = new RiscVCodeGenerator(module);
+            String assembly = riscvGenerator.generate();
+            
+            // 4. 输出汇编代码
+            try (PrintWriter writer = new PrintWriter(args[1])) {
+                writer.print(assembly);
+            }
+            
+            System.out.println("RISC-V assembly generated successfully!");
             
         } catch (Exception e) {
+            System.err.println("Compilation error: " + e.getMessage());
             e.printStackTrace();
         }
     }
