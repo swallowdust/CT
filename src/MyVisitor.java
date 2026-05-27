@@ -270,13 +270,17 @@ public class MyVisitor extends SysYParserBaseVisitor<Value> {
         func.addBasicBlock(entryBlock);
         builder.positionAfter(entryBlock);
         
-        // 处理参数
-        for (int i = 0; i < paramNames.size(); i++) {
-            Argument arg = func.getArgument(i);
-            arg.setName(paramNames.get(i));
-            Value alloca = builder.buildAlloca(i32Type, Option.of(paramNames.get(i)));
-            builder.buildStore(alloca, arg);
-            addSymbol(paramNames.get(i), alloca);
+        // 处理参数 - 修正：通过遍历参数列表获取参数
+        int paramIndex = 0;
+        for (Value paramValue : func.getArguments()) {
+            if (paramValue instanceof Argument) {
+                Argument arg = (Argument) paramValue;
+                arg.setName(paramNames.get(paramIndex));
+                Value alloca = builder.buildAlloca(i32Type, Option.of(paramNames.get(paramIndex)));
+                builder.buildStore(alloca, arg);
+                addSymbol(paramNames.get(paramIndex), alloca);
+                paramIndex++;
+            }
         }
         
         // 访问函数体
@@ -544,7 +548,11 @@ public class MyVisitor extends SysYParserBaseVisitor<Value> {
     
     @Override
     public Value visitMulToAdd(SysYParser.MulToAddContext ctx) {
-        return visit(ctx.unaryExp());
+        // 修正：使用通用方法访问子节点
+        if (ctx.getChildCount() > 0) {
+            return visit(ctx.getChild(0));
+        }
+        return null;
     }
     
     @Override
@@ -563,7 +571,11 @@ public class MyVisitor extends SysYParserBaseVisitor<Value> {
     
     @Override
     public Value visitAddToRel(SysYParser.AddToRelContext ctx) {
-        return visit(ctx.mulExp());
+        // 修正：使用通用方法访问子节点
+        if (ctx.getChildCount() > 0) {
+            return visit(ctx.getChild(0));
+        }
+        return null;
     }
     
     @Override
@@ -580,7 +592,11 @@ public class MyVisitor extends SysYParserBaseVisitor<Value> {
     
     @Override
     public Value visitRelToEq(SysYParser.RelToEqContext ctx) {
-        return visit(ctx.addExp());
+        // 修正：使用通用方法访问子节点
+        if (ctx.getChildCount() > 0) {
+            return visit(ctx.getChild(0));
+        }
+        return null;
     }
     
     @Override
@@ -590,13 +606,13 @@ public class MyVisitor extends SysYParserBaseVisitor<Value> {
         
         IntPredicate predicate;
         if (ctx.LT() != null) {
-            predicate = IntPredicate.SLT;
+            predicate = IntPredicate.SignedLessThan;  // 修正：使用正确的枚举值
         } else if (ctx.GT() != null) {
-            predicate = IntPredicate.SGT;
+            predicate = IntPredicate.SignedGreaterThan;  // 修正：使用正确的枚举值
         } else if (ctx.LE() != null) {
-            predicate = IntPredicate.SLE;
+            predicate = IntPredicate.SignedLessThanOrEqual;  // 修正：使用正确的枚举值
         } else {
-            predicate = IntPredicate.SGE;
+            predicate = IntPredicate.SignedGreaterThanOrEqual;  // 修正：使用正确的枚举值
         }
         
         Value cmp = builder.buildIntCompare(predicate, left, right, Option.empty());
@@ -606,7 +622,11 @@ public class MyVisitor extends SysYParserBaseVisitor<Value> {
     
     @Override
     public Value visitEqToLAnd(SysYParser.EqToLAndContext ctx) {
-        return visit(ctx.relExp());
+        // 修正：使用通用方法访问子节点
+        if (ctx.getChildCount() > 0) {
+            return visit(ctx.getChild(0));
+        }
+        return null;
     }
     
     @Override
@@ -624,7 +644,11 @@ public class MyVisitor extends SysYParserBaseVisitor<Value> {
     // 简化短路求值
     @Override
     public Value visitLAndToLOr(SysYParser.LAndToLOrContext ctx) {
-        return visit(ctx.eqExp());
+        // 修正：使用通用方法访问子节点
+        if (ctx.getChildCount() > 0) {
+            return visit(ctx.getChild(0));
+        }
+        return null;
     }
     
     @Override
