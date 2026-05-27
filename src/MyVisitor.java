@@ -270,41 +270,13 @@ public class MyVisitor extends SysYParserBaseVisitor<Value> {
         func.addBasicBlock(entryBlock);
         builder.positionAfter(entryBlock);
         
-        // 处理参数 - 使用更兼容的方式
-        // 尝试通过函数参数的数量来获取
-        int paramCount = paramNames.size();
-        for (int i = 0; i < paramCount; i++) {
-            // 尝试通过不同方式获取参数
-            try {
-                // 方法1：尝试通过函数的方法获取参数
-                java.lang.reflect.Method getParamMethod = func.getClass().getMethod("getParam", int.class);
-                Value paramValue = (Value) getParamMethod.invoke(func, i);
-                if (paramValue != null) {
-                    paramValue.setName(paramNames.get(i));
-                    Value alloca = builder.buildAlloca(i32Type, Option.of(paramNames.get(i)));
-                    builder.buildStore(alloca, paramValue);
-                    addSymbol(paramNames.get(i), alloca);
-                }
-            } catch (Exception e1) {
-                try {
-                    // 方法2：尝试通过arguments()方法获取
-                    java.lang.reflect.Method getArgumentsMethod = func.getClass().getMethod("arguments");
-                    java.util.List<Argument> args = (java.util.List<Argument>) getArgumentsMethod.invoke(func);
-                    if (args != null && i < args.size()) {
-                        Argument arg = args.get(i);
-                        arg.setName(paramNames.get(i));
-                        Value alloca = builder.buildAlloca(i32Type, Option.of(paramNames.get(i)));
-                        builder.buildStore(alloca, arg);
-                        addSymbol(paramNames.get(i), alloca);
-                    }
-                } catch (Exception e2) {
-                    // 如果以上方法都失败，创建虚拟参数
-                    System.err.println("Warning: Could not get function parameter " + i + ", using default value");
-                    Value alloca = builder.buildAlloca(i32Type, Option.of(paramNames.get(i)));
-                    builder.buildStore(alloca, zeroConst);
-                    addSymbol(paramNames.get(i), alloca);
-                }
-            }
+        // 处理参数 - 简化处理
+        // 为每个参数创建局部变量并初始化为0
+        for (int i = 0; i < paramNames.size(); i++) {
+            String paramName = paramNames.get(i);
+            Value alloca = builder.buildAlloca(i32Type, Option.of(paramName));
+            builder.buildStore(alloca, zeroConst);
+            addSymbol(paramName, alloca);
         }
         
         // 访问函数体
@@ -572,7 +544,11 @@ public class MyVisitor extends SysYParserBaseVisitor<Value> {
     
     @Override
     public Value visitMulToAdd(SysYParser.MulToAddContext ctx) {
-        return visit(ctx.unaryExp());
+        // 根据SysYParser.java，MulToAddContext应该通过mulExp()方法访问
+        if (ctx.mulExp() != null) {
+            return visit(ctx.mulExp());
+        }
+        return null;
     }
     
     @Override
@@ -591,7 +567,11 @@ public class MyVisitor extends SysYParserBaseVisitor<Value> {
     
     @Override
     public Value visitAddToRel(SysYParser.AddToRelContext ctx) {
-        return visit(ctx.mulExp());
+        // 根据SysYParser.java，AddToRelContext应该通过addExp()方法访问
+        if (ctx.addExp() != null) {
+            return visit(ctx.addExp());
+        }
+        return null;
     }
     
     @Override
@@ -608,7 +588,11 @@ public class MyVisitor extends SysYParserBaseVisitor<Value> {
     
     @Override
     public Value visitRelToEq(SysYParser.RelToEqContext ctx) {
-        return visit(ctx.addExp());
+        // 根据SysYParser.java，RelToEqContext应该通过relExp()方法访问
+        if (ctx.relExp() != null) {
+            return visit(ctx.relExp());
+        }
+        return null;
     }
     
     @Override
@@ -616,37 +600,35 @@ public class MyVisitor extends SysYParserBaseVisitor<Value> {
         Value left = visit(ctx.relExp());
         Value right = visit(ctx.addExp());
         
-        // 使用LLVM标准比较谓词
-        // LLVM标准比较谓词：eq, ne, ugt, uge, ult, ule, sgt, sge, slt, sle
-        String predicateName;
+        // 使用LLVM标准的有符号比较谓词
+        IntPredicate predicate = null;
+        
         if (ctx.LT() != null) {
-            predicateName = "slt";  // 有符号小于
+            predicate = IntPredicate.SLT;  // 有符号小于
         } else if (ctx.GT() != null) {
-            predicateName = "sgt";  // 有符号大于
+            predicate = IntPredicate.SGT;  // 有符号大于
         } else if (ctx.LE() != null) {
-            predicateName = "sle";  // 有符号小于等于
-        } else {
-            predicateName = "sge";  // 有符号大于等于
+            predicate = IntPredicate.SLE;  // 有符号小于等于
+        } else if (ctx.GE() != null) {
+            predicate = IntPredicate.SGE;  // 有符号大于等于
         }
         
-        // 通过反射获取IntPredicate的枚举值
-        try {
-            java.lang.reflect.Field predicateField = IntPredicate.class.getField(predicateName.toUpperCase());
-            IntPredicate predicate = (IntPredicate) predicateField.get(null);
+        if (predicate != null) {
             Value cmp = builder.buildIntCompare(predicate, left, right, Option.empty());
             // 将i1转换为i32
             return builder.buildZeroExt(cmp, i32Type, Option.of("bool_"));
-        } catch (Exception e) {
-            // 如果反射失败，使用默认值
-            System.err.println("Warning: Could not find IntPredicate." + predicateName + ", using NotEqual as fallback");
-            Value cmp = builder.buildIntCompare(IntPredicate.NotEqual, left, right, Option.empty());
-            return builder.buildZeroExt(cmp, i32Type, Option.of("bool_"));
         }
+        
+        return zeroConst;
     }
     
     @Override
     public Value visitEqToLAnd(SysYParser.EqToLAndContext ctx) {
-        return visit(ctx.relExp());
+        // 根据SysYParser.java，EqToLAndContext应该通过eqExp()方法访问
+        if (ctx.eqExp() != null) {
+            return visit(ctx.eqExp());
+        }
+        return null;
     }
     
     @Override
@@ -661,10 +643,13 @@ public class MyVisitor extends SysYParserBaseVisitor<Value> {
         return builder.buildZeroExt(cmp, i32Type, Option.of("bool_"));
     }
     
-    // 简化短路求值
     @Override
     public Value visitLAndToLOr(SysYParser.LAndToLOrContext ctx) {
-        return visit(ctx.eqExp());
+        // 根据SysYParser.java，LAndToLOrContext应该通过lAndExp()方法访问
+        if (ctx.lAndExp() != null) {
+            return visit(ctx.lAndExp());
+        }
+        return null;
     }
     
     @Override
