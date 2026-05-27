@@ -15,7 +15,6 @@ JAVA = java
 
 PFILE = $(shell find . -name "SysYParser.g4")
 LFILE = $(shell find . -name "SysYLexer.g4")
-SFILE = $(shell find . -name "SysY.g4")
 JAVAFILE = $(shell find . -name "*.java")
 ANTLRPATH = $(shell find /usr/local/lib -name "antlr-*-complete.jar")
 
@@ -30,8 +29,8 @@ compile: antlr
 run: compile
 	java -classpath ./classes:$(LLVM_CLASSPATH) Main $(FILEPATH) $(OUTPATH)
 
-antlr: $(SFILE)
-	$(ANTLR) $(SFILE)
+antlr: $(LFILE) $(PFILE) 
+	$(ANTLR) $(PFILE) $(LFILE)
 
 test: compile
 	$(call git_commit, "test")
