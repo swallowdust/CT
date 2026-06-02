@@ -256,17 +256,23 @@ public class LLVMVisitor extends SysYParserBaseVisitor<Value> {
     
     @Override
     public Value visitIfStmt(SysYParser.IfStmtContext ctx) {
+        // 获取then分支
+        StmtContext thenStmt = ctx.stmt(0);
+        
+        // 检查是否有else分支
+        boolean hasElse = ctx.stmt().size() > 1;
+        StmtContext elseStmt = hasElse ? ctx.stmt(1) : null;
+        
         // 创建基本块
         BasicBlock thenBlock = context.newBasicBlock("if.then");
-        BasicBlock elseBlock = ctx.elseStmt() != null ? 
-            context.newBasicBlock("if.else") : null;
+        BasicBlock elseBlock = hasElse ? context.newBasicBlock("if.else") : null;
         BasicBlock mergeBlock = context.newBasicBlock("if.merge");
         
         // 生成条件表达式
         Value condValue = visit(ctx.cond());
         
         // 生成条件跳转
-        if (elseBlock != null) {
+        if (hasElse) {
             builder.buildConditionalBranch(condValue, thenBlock, elseBlock);
         } else {
             builder.buildConditionalBranch(condValue, thenBlock, mergeBlock);
@@ -274,13 +280,13 @@ public class LLVMVisitor extends SysYParserBaseVisitor<Value> {
         
         // 生成then块
         builder.positionAfter(thenBlock);
-        visit(ctx.stmt(0));
+        visit(thenStmt);
         builder.buildBranch(mergeBlock);
         
         // 生成else块（如果有）
-        if (elseBlock != null) {
+        if (hasElse) {
             builder.positionAfter(elseBlock);
-            visit(ctx.stmt(1));
+            visit(elseStmt);
             builder.buildBranch(mergeBlock);
         }
         
