@@ -257,11 +257,11 @@ public class LLVMVisitor extends SysYParserBaseVisitor<Value> {
     @Override
     public Value visitIfStmt(SysYParser.IfStmtContext ctx) {
         // 获取then分支
-        StmtContext thenStmt = ctx.stmt(0);
+        SysYParser.StmtContext thenStmt = ctx.stmt(0);
         
         // 检查是否有else分支
         boolean hasElse = ctx.stmt().size() > 1;
-        StmtContext elseStmt = hasElse ? ctx.stmt(1) : null;
+        SysYParser.StmtContext elseStmt = hasElse ? ctx.stmt(1) : null;
         
         // 创建基本块
         BasicBlock thenBlock = context.newBasicBlock("if.then");
