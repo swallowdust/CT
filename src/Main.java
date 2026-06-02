@@ -37,8 +37,12 @@ public class Main {
         visitor.visit(tree);
         
         // 4. 输出LLVM IR
+        module.dump(Option.of(Paths.get(outputPath).toFile()));
+        
+        // 同时打印到控制台以便调试
+        System.out.println("=== 生成的LLVM IR ===");
         String irCode = module.toString();
-        Files.write(Paths.get(outputPath), irCode.getBytes());
+        System.out.println(irCode);
         System.out.println("LLVM IR已生成到: " + outputPath);
     }
 }
