@@ -352,18 +352,6 @@ public class LLVMVisitor extends SysYParserBaseVisitor<Value> {
         return null;
     }
     
-    @Override
-    public Value visitReturnStmt(SysYParser.ReturnStmtContext ctx) {
-        hasReturnStatement = true;
-        if (ctx.exp() != null) {
-            Value retValue = visit(ctx.exp());
-            builder.buildReturn(Option.of(retValue));
-            return retValue;
-        } else {
-            builder.buildReturn(Option.empty());
-            return null;
-        }
-    }
     
     private Stack<LoopInfo> loopStack = new Stack<>();
 
@@ -439,9 +427,7 @@ public class LLVMVisitor extends SysYParserBaseVisitor<Value> {
         
         return builder.buildLogicalOr(leftBool, rightBool, Option.empty());
     }
-    
-    // 处理括号中的条件表达式
-    @Override
+
     public Value visitParenCond(SysYParser.ParenCondContext ctx) {
         return visit(ctx.cond());
     }
