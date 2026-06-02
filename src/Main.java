@@ -1,3 +1,4 @@
+// Main.java
 import org.antlr.v4.runtime.CharStream;
 import org.antlr.v4.runtime.CharStreams;
 import org.antlr.v4.runtime.CommonTokenStream;
@@ -13,12 +14,13 @@ public class Main {
     
     public static void main(String[] args) throws IOException {
         if (args.length < 2) {
-            System.err.println("用法: java Main <输入文件> <输出文件>");
+            System.err.println("用法: java Main <输入文件> <输出文件> [--opt]");
             return;
         }
         
         String sourcePath = args[0];
         String outputPath = args[1];
+        boolean enableOptimization = args.length > 2 && args[2].equals("--opt");
         
         // 1. 解析输入
         CharStream input = CharStreams.fromFileName(sourcePath);
@@ -36,11 +38,18 @@ public class Main {
         LLVMVisitor visitor = new LLVMVisitor(context, module, builder);
         visitor.visit(tree);
         
-        // 4. 使用module.dump()输出到文件
-        module.dump(Option.of(new java.io.File(outputPath)));
+        // 4. 运行优化
+        if (enableOptimization) {
+            System.err.println("开始优化...");
+            Optimizer optimizer = new Optimizer();
+            optimizer.run(module);
+        }
         
-        // 5. 同时，为了验证，我们可以读取文件内容并打印
-        String irCode = new String(Files.readAllBytes(Paths.get(outputPath)));
+        // 5. 输出LLVM IR
+        String irCode = module.toString();
+        Files.write(Paths.get(outputPath), irCode.getBytes());
+        
+        // 6. 输出到控制台
         System.out.println("=== 生成的LLVM IR ===");
         System.out.println(irCode);
         System.out.println("LLVM IR已生成到: " + outputPath);
