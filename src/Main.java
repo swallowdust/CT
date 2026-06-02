@@ -3,12 +3,14 @@ import org.antlr.v4.runtime.CharStream;
 import org.antlr.v4.runtime.CharStreams;
 import org.antlr.v4.runtime.CommonTokenStream;
 import org.antlr.v4.runtime.tree.ParseTree;
+import org.bytedeco.llvm.LLVM.LLVMModuleRef;
 import org.llvm4j.llvm4j.*;
 import org.llvm4j.optional.Option;
 
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Paths;
+import java.lang.reflect.Field;
 
 public class Main {
     
@@ -34,18 +36,29 @@ public class Main {
         IRBuilder builder = context.newIRBuilder();
         Module module = context.newModule("module");
         
-        // 3. 创建访问者
+        // 3. 创建访问者生成IR
         LLVMVisitor visitor = new LLVMVisitor(context, module, builder);
         visitor.visit(tree);
         
-        // 4. 运行优化
+        // 4. 如果启用优化，运行优化器
         if (enableOptimization) {
-            System.err.println("开始优化...");
-            Optimizer optimizer = new Optimizer();
-            optimizer.run(module);
+            try {
+                // 获取LLVM4J Module的底层LLVMModuleRef
+                Field refField = module.getClass().getDeclaredField("ref");
+                refField.setAccessible(true);
+                LLVMModuleRef moduleRef = (LLVMModuleRef) refField.get(module);
+                
+                // 创建并运行优化器
+                Optimizer optimizer = new Optimizer();
+                optimizer.optimize(moduleRef);
+                
+            } catch (Exception e) {
+                System.err.println("优化失败: " + e.getMessage());
+                e.printStackTrace();
+            }
         }
         
-        // 5. 输出LLVM IR
+        // 5. 输出优化后的LLVM IR
         String irCode = module.toString();
         Files.write(Paths.get(outputPath), irCode.getBytes());
         
