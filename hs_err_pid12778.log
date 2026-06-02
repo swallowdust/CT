@@ -1,0 +1,632 @@
+#
+# A fatal error has been detected by the Java Runtime Environment:
+#
+#  SIGSEGV (0xb) at pc=0x00007faae6119e84, pid=12778, tid=0x00007fab33e83700
+#
+# JRE version: OpenJDK Runtime Environment (8.0_452-b09) (build 1.8.0_452-8u452-ga~us1-0ubuntu1~20.04-b09)
+# Java VM: OpenJDK 64-Bit Server VM (25.452-b09 mixed mode linux-amd64 compressed oops)
+# Problematic frame:
+# C  [libLLVM-13.so+0xbede84]  llvm::BasicBlock::getModule() const+0x4
+#
+# Failed to write core dump. Core dumps have been disabled. To enable core dumping, try "ulimit -c unlimited" before starting Java again
+#
+# If you would like to submit a bug report, please visit:
+#   http://bugreport.java.com/bugreport/crash.jsp
+# The crash happened outside the Java Virtual Machine in native code.
+# See problematic frame for where to report the bug.
+#
+
+---------------  T H R E A D  ---------------
+
+Current thread (0x00007fab2c00b000):  JavaThread "main" [_thread_in_native, id=12779, stack(0x00007fab33d84000,0x00007fab33e84000)]
+
+siginfo: si_signo: 11 (SIGSEGV), si_code: 1 (SEGV_MAPERR), si_addr: 0x0000000000000028
+
+Registers:
+RAX=0x0000000000000000, RBX=0x00007fab33e81c10, RCX=0x00007fab33e81c10, RDX=0x00007fab2c402370
+RSP=0x00007fab33e81ad8, RBP=0x00007fab2c3b5470, RSI=0x00007fab2c40f420, RDI=0x00007fab2c40b570
+R8 =0x00007fab33e81c08, R9 =0x00000000ec993110, R10=0x0000000000000004, R11=0x00007fab34fbb104
+R12=0x00007fab2c3b5470, R13=0x00007fab2c40f420, R14=0x00007fab2c402370, R15=0x00007fab2c402370
+RIP=0x00007faae6119e84, EFLAGS=0x0000000000010202, CSGSFS=0x002b000000000033, ERR=0x0000000000000004
+  TRAPNO=0x000000000000000e
+
+Top of Stack: (sp=0x00007fab33e81ad8)
+0x00007fab33e81ad8:   00007faae6158a5e 0000000000000000
+0x00007fab33e81ae8:   00007fab33e81b00 00007fab33e81b50
+0x00007fab33e81af8:   00007fab1d007d80 00000000ec20ca98
+0x00007fab33e81b08:   00000000ec84a388 00007fab33e81c10
+0x00007fab33e81b18:   00007fab2c00b260 00007fab2c3b5470
+0x00007fab33e81b28:   00007fab33e81c08 00007fab2c40f420
+0x00007fab33e81b38:   00007faaffbcdbc7 0000000000000000
+0x00007fab33e81b48:   00007fab33e81b60 00007fab33e81bb0
+0x00007fab33e81b58:   00007fab310d9118 00007fab33e81be8
+0x00007fab33e81b68:   0000000000000000 00007fab310d9118
+0x00007fab33e81b78:   00007fab33e81c18 00007fab2c00b000
+0x00007fab33e81b88:   00007fab1d018427 0000000000000000
+0x00007fab33e81b98:   00007fab311829f0 0000000000000000
+0x00007fab33e81ba8:   00007fab33e81ba8 0000000000000000
+0x00007fab33e81bb8:   00007fab33e81c18 00007fab3110d918
+0x00007fab33e81bc8:   0000000000000000 00007fab310d9118
+0x00007fab33e81bd8:   0000000000000000 00007fab33e81c08
+0x00007fab33e81be8:   00007fab33e81c60 00007fab1d007d80
+0x00007fab33e81bf8:   00000000ec3376e8 00007fab1d011a5b
+0x00007fab33e81c08:   00000000ec993110 00000000ec9874d0
+0x00007fab33e81c18:   00000000ec7867f0 00007fab33e81c20
+0x00007fab33e81c28:   00007fab31176f00 00007fab33e81c88
+0x00007fab33e81c38:   00007fab31179a98 0000000000000000
+0x00007fab33e81c48:   00007fab31176f50 00007fab33e81c08
+0x00007fab33e81c58:   00007fab33e81c78 00007fab33e81cd0
+0x00007fab33e81c68:   00007fab1d007d80 0000000000000000
+0x00007fab33e81c78:   00000000ec987500 00000000ec993140
+0x00007fab33e81c88:   00000000ec7afbc8 00007fab33e81c90
+0x00007fab33e81c98:   00007fab311821ae 00007fab33e81d00
+0x00007fab33e81ca8:   00007fab311989a0 0000000000000000
+0x00007fab33e81cb8:   00007fab31182200 00007fab33e81c78
+0x00007fab33e81cc8:   00007fab33e81cf8 00007fab33e81d48 
+
+Instructions: (pc=0x00007faae6119e84)
+0x00007faae6119e64:   00 49 8b 44 24 08 48 85 c0 75 d1 e9 69 fe ff ff
+0x00007faae6119e74:   66 2e 0f 1f 84 00 00 00 00 00 66 90 48 8b 47 38
+0x00007faae6119e84:   48 8b 40 28 c3 0f 1f 80 00 00 00 00 48 8b 47 28
+0x00007faae6119e94:   48 83 c7 28 48 39 f8 74 2b 48 85 c0 0f 84 9e 9d 
+
+Register to memory mapping:
+
+RAX=0x0000000000000000 is an unknown value
+RBX=0x00007fab33e81c10 is pointing into the stack for thread: 0x00007fab2c00b000
+RCX=0x00007fab33e81c10 is pointing into the stack for thread: 0x00007fab2c00b000
+RDX=0x00007fab2c402370 is an unknown value
+RSP=0x00007fab33e81ad8 is pointing into the stack for thread: 0x00007fab2c00b000
+RBP=0x00007fab2c3b5470 is an unknown value
+RSI=0x00007fab2c40f420 is an unknown value
+RDI=0x00007fab2c40b570 is an unknown value
+R8 =0x00007fab33e81c08 is pointing into the stack for thread: 0x00007fab2c00b000
+R9 =0x00000000ec993110 is an oop
+org.bytedeco.llvm.LLVM.LLVMValueRef 
+ - klass: 'org/bytedeco/llvm/LLVM/LLVMValueRef'
+R10=0x0000000000000004 is an unknown value
+R11=0x00007fab34fbb104: <offset 0xdeb104> in /usr/lib/jvm/java-8-openjdk-amd64/jre/lib/amd64/server/libjvm.so at 0x00007fab341d0000
+R12=0x00007fab2c3b5470 is an unknown value
+R13=0x00007fab2c40f420 is an unknown value
+R14=0x00007fab2c402370 is an unknown value
+R15=0x00007fab2c402370 is an unknown value
+
+
+Stack: [0x00007fab33d84000,0x00007fab33e84000],  sp=0x00007fab33e81ad8,  free space=1014k
+Native frames: (J=compiled Java code, j=interpreted, Vv=VM code, C=native code)
+C  [libLLVM-13.so+0xbede84]  llvm::BasicBlock::getModule() const+0x4
+
+Java frames: (J=compiled Java code, j=interpreted, Vv=VM code)
+j  org.bytedeco.llvm.global.LLVM.LLVMBuildStore(Lorg/bytedeco/llvm/LLVM/LLVMBuilderRef;Lorg/bytedeco/llvm/LLVM/LLVMValueRef;Lorg/bytedeco/llvm/LLVM/LLVMValueRef;)Lorg/bytedeco/llvm/LLVM/LLVMValueRef;+0
+j  org.llvm4j.llvm4j.IRBuilder.buildStore(Lorg/llvm4j/llvm4j/Value;Lorg/llvm4j/llvm4j/Value;)Lorg/llvm4j/llvm4j/StoreInstruction;+24
+j  LLVMVisitor.visitAssignStmt(LSysYParser$AssignStmtContext;)Lorg/llvm4j/llvm4j/Value;+78
+j  LLVMVisitor.visitAssignStmt(LSysYParser$AssignStmtContext;)Ljava/lang/Object;+2
+j  SysYParser$AssignStmtContext.accept(Lorg/antlr/v4/runtime/tree/ParseTreeVisitor;)Ljava/lang/Object;+12
+j  org.antlr.v4.runtime.tree.AbstractParseTreeVisitor.visitChildren(Lorg/antlr/v4/runtime/tree/RuleNode;)Ljava/lang/Object;+46
+j  SysYParserBaseVisitor.visitBlockItem(LSysYParser$BlockItemContext;)Ljava/lang/Object;+2
+j  SysYParser$BlockItemContext.accept(Lorg/antlr/v4/runtime/tree/ParseTreeVisitor;)Ljava/lang/Object;+12
+j  org.antlr.v4.runtime.tree.AbstractParseTreeVisitor.visit(Lorg/antlr/v4/runtime/tree/ParseTree;)Ljava/lang/Object;+2
+j  LLVMVisitor.visitBlock(LSysYParser$BlockContext;)Lorg/llvm4j/llvm4j/Value;+31
+j  LLVMVisitor.visitBlock(LSysYParser$BlockContext;)Ljava/lang/Object;+2
+j  SysYParser$BlockContext.accept(Lorg/antlr/v4/runtime/tree/ParseTreeVisitor;)Ljava/lang/Object;+12
+j  org.antlr.v4.runtime.tree.AbstractParseTreeVisitor.visitChildren(Lorg/antlr/v4/runtime/tree/RuleNode;)Ljava/lang/Object;+46
+j  SysYParserBaseVisitor.visitBlockStmt(LSysYParser$BlockStmtContext;)Ljava/lang/Object;+2
+j  SysYParser$BlockStmtContext.accept(Lorg/antlr/v4/runtime/tree/ParseTreeVisitor;)Ljava/lang/Object;+12
+j  org.antlr.v4.runtime.tree.AbstractParseTreeVisitor.visit(Lorg/antlr/v4/runtime/tree/ParseTree;)Ljava/lang/Object;+2
+j  LLVMVisitor.visitIfStmt(LSysYParser$IfStmtContext;)Lorg/llvm4j/llvm4j/Value;+140
+j  LLVMVisitor.visitIfStmt(LSysYParser$IfStmtContext;)Ljava/lang/Object;+2
+j  SysYParser$IfStmtContext.accept(Lorg/antlr/v4/runtime/tree/ParseTreeVisitor;)Ljava/lang/Object;+12
+j  org.antlr.v4.runtime.tree.AbstractParseTreeVisitor.visitChildren(Lorg/antlr/v4/runtime/tree/RuleNode;)Ljava/lang/Object;+46
+j  SysYParserBaseVisitor.visitBlockItem(LSysYParser$BlockItemContext;)Ljava/lang/Object;+2
+j  SysYParser$BlockItemContext.accept(Lorg/antlr/v4/runtime/tree/ParseTreeVisitor;)Ljava/lang/Object;+12
+j  org.antlr.v4.runtime.tree.AbstractParseTreeVisitor.visit(Lorg/antlr/v4/runtime/tree/ParseTree;)Ljava/lang/Object;+2
+j  LLVMVisitor.visitBlock(LSysYParser$BlockContext;)Lorg/llvm4j/llvm4j/Value;+31
+j  LLVMVisitor.visitFuncDef(LSysYParser$FuncDefContext;)Lorg/llvm4j/llvm4j/Value;+85
+j  LLVMVisitor.visitCompUnit(LSysYParser$CompUnitContext;)Lorg/llvm4j/llvm4j/Value;+38
+j  LLVMVisitor.visitCompUnit(LSysYParser$CompUnitContext;)Ljava/lang/Object;+2
+j  SysYParser$CompUnitContext.accept(Lorg/antlr/v4/runtime/tree/ParseTreeVisitor;)Ljava/lang/Object;+12
+j  org.antlr.v4.runtime.tree.AbstractParseTreeVisitor.visitChildren(Lorg/antlr/v4/runtime/tree/RuleNode;)Ljava/lang/Object;+46
+j  SysYParserBaseVisitor.visitProgram(LSysYParser$ProgramContext;)Ljava/lang/Object;+2
+j  SysYParser$ProgramContext.accept(Lorg/antlr/v4/runtime/tree/ParseTreeVisitor;)Ljava/lang/Object;+12
+j  org.antlr.v4.runtime.tree.AbstractParseTreeVisitor.visit(Lorg/antlr/v4/runtime/tree/ParseTree;)Ljava/lang/Object;+2
+j  Main.main([Ljava/lang/String;)V+111
+v  ~StubRoutines::call_stub
+
+---------------  P R O C E S S  ---------------
+
+Java Threads: ( => current thread )
+  0x00007fab2c332000 JavaThread "JavaCPP Deallocator" daemon [_thread_blocked, id=12790, stack(0x00007faaffcc2000,0x00007faaffdc3000)]
+  0x00007fab2c0be000 JavaThread "Service Thread" daemon [_thread_blocked, id=12788, stack(0x00007faaffeff000,0x00007fab00000000)]
+  0x00007fab2c0bb000 JavaThread "C1 CompilerThread1" daemon [_thread_blocked, id=12787, stack(0x00007fab1c089000,0x00007fab1c189000)]
+  0x00007fab2c0b8000 JavaThread "C2 CompilerThread0" daemon [_thread_in_native, id=12786, stack(0x00007fab1c18a000,0x00007fab1c28a000)]
+  0x00007fab2c0b0800 JavaThread "Signal Dispatcher" daemon [_thread_blocked, id=12785, stack(0x00007fab1c28a000,0x00007fab1c38b000)]
+  0x00007fab2c082800 JavaThread "Finalizer" daemon [_thread_blocked, id=12784, stack(0x00007fab1cbfc000,0x00007fab1ccfd000)]
+  0x00007fab2c07e000 JavaThread "Reference Handler" daemon [_thread_blocked, id=12783, stack(0x00007fab1ccfd000,0x00007fab1cdfe000)]
+=>0x00007fab2c00b000 JavaThread "main" [_thread_in_native, id=12779, stack(0x00007fab33d84000,0x00007fab33e84000)]
+
+Other Threads:
+  0x00007fab2c074800 VMThread [stack: 0x00007fab1cdff000,0x00007fab1ceff000] [id=12782]
+  0x00007fab2c0c0800 WatcherThread [stack: 0x00007faaffdff000,0x00007faaffeff000] [id=12789]
+
+VM state:not at safepoint (normal execution)
+
+VM Mutex/Monitor currently owned by a thread: None
+
+heap address: 0x00000000c3600000, size: 970 MB, Compressed Oops mode: 32-bit
+Narrow klass base: 0x0000000000000000, Narrow klass shift: 3
+Compressed class space size: 1073741824 Address: 0x0000000100000000
+
+Heap:
+ PSYoungGen      total 18432K, used 12935K [0x00000000ebd00000, 0x00000000ed180000, 0x0000000100000000)
+  eden space 15872K, 81% used [0x00000000ebd00000,0x00000000ec9a1d10,0x00000000ecc80000)
+  from space 2560K, 0% used [0x00000000ecf00000,0x00000000ecf00000,0x00000000ed180000)
+  to   space 2560K, 0% used [0x00000000ecc80000,0x00000000ecc80000,0x00000000ecf00000)
+ ParOldGen       total 42496K, used 0K [0x00000000c3600000, 0x00000000c5f80000, 0x00000000ebd00000)
+  object space 42496K, 0% used [0x00000000c3600000,0x00000000c3600000,0x00000000c5f80000)
+ Metaspace       used 6561K, capacity 6880K, committed 7040K, reserved 1056768K
+  class space    used 760K, capacity 784K, committed 896K, reserved 1048576K
+
+Card table byte_map: [0x00007fab3376c000,0x00007fab33952000] byte_map_base: 0x00007fab33151000
+
+Marking Bits: (ParMarkBitMap*) 0x00007fab34fba740
+ Begin Bits: [0x00007fab315d6000, 0x00007fab324fe000)
+ End Bits:   [0x00007fab324fe000, 0x00007fab33426000)
+
+Polling page: 0x00007fab35261000
+
+CodeCache: size=245760Kb used=2428Kb max_used=2442Kb free=243331Kb
+ bounds [0x00007fab1d000000, 0x00007fab1d270000, 0x00007fab2c000000]
+ total_blobs=881 nmethods=546 adapters=249
+ compilation: enabled
+
+Compilation events (10 events):
+Event: 0.742 Thread 0x00007fab2c0bb000  543       3       java.security.CodeSource::matchCerts (254 bytes)
+Event: 0.747 Thread 0x00007fab2c0bb000 nmethod 543 0x00007fab1d25c3d0 code [0x00007fab1d25c5e0, 0x00007fab1d25d138]
+Event: 0.747 Thread 0x00007fab2c0bb000  544       3       java.nio.Buffer::position (40 bytes)
+Event: 0.748 Thread 0x00007fab2c0bb000 nmethod 544 0x00007fab1d25d690 code [0x00007fab1d25d800, 0x00007fab1d25dac8]
+Event: 0.748 Thread 0x00007fab2c0bb000  545       3       java.nio.ByteBuffer::arrayOffset (35 bytes)
+Event: 0.748 Thread 0x00007fab2c0bb000 nmethod 545 0x00007fab1d25db90 code [0x00007fab1d25dd20, 0x00007fab1d25e038]
+Event: 0.750 Thread 0x00007fab2c0bb000  546       3       kotlin.jvm.internal.Intrinsics::checkNotNullParameter (9 bytes)
+Event: 0.750 Thread 0x00007fab2c0bb000 nmethod 546 0x00007fab1d25e510 code [0x00007fab1d25e6c0, 0x00007fab1d25ebb8]
+Event: 0.752 Thread 0x00007fab2c0b8000 nmethod 533 0x00007fab1d262890 code [0x00007fab1d262a40, 0x00007fab1d263878]
+Event: 0.752 Thread 0x00007fab2c0b8000  541   !   4       sun.misc.URLClassPath$JarLoader::getResource (85 bytes)
+
+GC Heap History (0 events):
+No events
+
+Deoptimization events (3 events):
+Event: 0.440 Thread 0x00007fab2c00b000 Uncommon trap: reason=unstable_if action=reinterpret pc=0x00007fab1d188b0c method=java.lang.String.startsWith(Ljava/lang/String;I)Z @ 37
+Event: 0.476 Thread 0x00007fab2c00b000 Uncommon trap: reason=unstable_if action=reinterpret pc=0x00007fab1d16ec48 method=java.lang.String.indexOf([CII[CIII)I @ 123
+Event: 0.710 Thread 0x00007fab2c00b000 Uncommon trap: reason=loop_limit_check action=maybe_recompile pc=0x00007fab1d1f7ed0 method=java.lang.String.equals(Ljava/lang/Object;)Z @ 56
+
+Classes redefined (0 events):
+No events
+
+Internal exceptions (10 events):
+Event: 0.456 Thread 0x00007fab2c00b000 Exception <a 'java/security/PrivilegedActionException'> (0x00000000ec329060) thrown at [/build/openjdk-8-FtOhKS/openjdk-8-8u452-ga~us1/src/hotspot/src/share/vm/prims/jvm.cpp, line 1512]
+Event: 0.456 Thread 0x00007fab2c00b000 Exception <a 'java/security/PrivilegedActionException'> (0x00000000ec329458) thrown at [/build/openjdk-8-FtOhKS/openjdk-8-8u452-ga~us1/src/hotspot/src/share/vm/prims/jvm.cpp, line 1512]
+Event: 0.456 Thread 0x00007fab2c00b000 Exception <a 'java/security/PrivilegedActionException'> (0x00000000ec32a258) thrown at [/build/openjdk-8-FtOhKS/openjdk-8-8u452-ga~us1/src/hotspot/src/share/vm/prims/jvm.cpp, line 1512]
+Event: 0.456 Thread 0x00007fab2c00b000 Exception <a 'java/security/PrivilegedActionException'> (0x00000000ec32a650) thrown at [/build/openjdk-8-FtOhKS/openjdk-8-8u452-ga~us1/src/hotspot/src/share/vm/prims/jvm.cpp, line 1512]
+Event: 0.456 Thread 0x00007fab2c00b000 Exception <a 'java/security/PrivilegedActionException'> (0x00000000ec32b498) thrown at [/build/openjdk-8-FtOhKS/openjdk-8-8u452-ga~us1/src/hotspot/src/share/vm/prims/jvm.cpp, line 1512]
+Event: 0.456 Thread 0x00007fab2c00b000 Exception <a 'java/security/PrivilegedActionException'> (0x00000000ec32b890) thrown at [/build/openjdk-8-FtOhKS/openjdk-8-8u452-ga~us1/src/hotspot/src/share/vm/prims/jvm.cpp, line 1512]
+Event: 0.479 Thread 0x00007fab2c00b000 Exception <a 'java/security/PrivilegedActionException'> (0x00000000ec38d620) thrown at [/build/openjdk-8-FtOhKS/openjdk-8-8u452-ga~us1/src/hotspot/src/share/vm/prims/jvm.cpp, line 1512]
+Event: 0.479 Thread 0x00007fab2c00b000 Exception <a 'java/security/PrivilegedActionException'> (0x00000000ec38d830) thrown at [/build/openjdk-8-FtOhKS/openjdk-8-8u452-ga~us1/src/hotspot/src/share/vm/prims/jvm.cpp, line 1512]
+Event: 0.479 Thread 0x00007fab2c00b000 Exception <a 'java/security/PrivilegedActionException'> (0x00000000ec38ff50) thrown at [/build/openjdk-8-FtOhKS/openjdk-8-8u452-ga~us1/src/hotspot/src/share/vm/prims/jvm.cpp, line 1512]
+Event: 0.479 Thread 0x00007fab2c00b000 Exception <a 'java/security/PrivilegedActionException'> (0x00000000ec390160) thrown at [/build/openjdk-8-FtOhKS/openjdk-8-8u452-ga~us1/src/hotspot/src/share/vm/prims/jvm.cpp, line 1512]
+
+Events (10 events):
+Event: 0.741 loading class org/llvm4j/llvm4j/IRBuilder$WhenMappings
+Event: 0.741 loading class org/llvm4j/llvm4j/IRBuilder$WhenMappings done
+Event: 0.745 loading class org/llvm4j/llvm4j/IntPredicate
+Event: 0.746 loading class org/llvm4j/llvm4j/IntPredicate done
+Event: 0.748 loading class org/llvm4j/llvm4j/IntPredicate$Companion
+Event: 0.748 loading class org/llvm4j/llvm4j/IntPredicate$Companion done
+Event: 0.750 loading class org/llvm4j/llvm4j/BranchInstruction
+Event: 0.750 loading class org/llvm4j/llvm4j/BranchInstruction done
+Event: 0.750 loading class org/llvm4j/llvm4j/Instruction$TerminatorInstructionImpl
+Event: 0.750 loading class org/llvm4j/llvm4j/Instruction$TerminatorInstructionImpl done
+
+
+Dynamic libraries:
+c3600000-c5f80000 rw-p 00000000 00:00 0 
+c5f80000-ebd00000 ---p 00000000 00:00 0 
+ebd00000-ed180000 rw-p 00000000 00:00 0 
+ed180000-100000000 ---p 00000000 00:00 0 
+100000000-1000e0000 rw-p 00000000 00:00 0 
+1000e0000-140000000 ---p 00000000 00:00 0 
+5569ee32d000-5569ee32e000 r--p 00000000 08:05 664935                     /usr/lib/jvm/java-8-openjdk-amd64/jre/bin/java
+5569ee32e000-5569ee32f000 r-xp 00001000 08:05 664935                     /usr/lib/jvm/java-8-openjdk-amd64/jre/bin/java
+5569ee32f000-5569ee330000 r--p 00002000 08:05 664935                     /usr/lib/jvm/java-8-openjdk-amd64/jre/bin/java
+5569ee330000-5569ee331000 r--p 00002000 08:05 664935                     /usr/lib/jvm/java-8-openjdk-amd64/jre/bin/java
+5569ee331000-5569ee332000 rw-p 00003000 08:05 664935                     /usr/lib/jvm/java-8-openjdk-amd64/jre/bin/java
+5569f85b8000-5569f85d9000 rw-p 00000000 00:00 0                          [heap]
+7faae552c000-7faae5e52000 r--p 00000000 08:05 946467                     /home/song/.javacpp/cache/llvm-13.0.1-1.5.7-linux-x86_64.jar/org/bytedeco/llvm/linux-x86_64/libLLVM-13.so
+7faae5e52000-7faae9815000 r-xp 00926000 08:05 946467                     /home/song/.javacpp/cache/llvm-13.0.1-1.5.7-linux-x86_64.jar/org/bytedeco/llvm/linux-x86_64/libLLVM-13.so
+7faae9815000-7faaeba6a000 r--p 042e9000 08:05 946467                     /home/song/.javacpp/cache/llvm-13.0.1-1.5.7-linux-x86_64.jar/org/bytedeco/llvm/linux-x86_64/libLLVM-13.so
+7faaeba6a000-7faaebf7f000 r--p 0653d000 08:05 946467                     /home/song/.javacpp/cache/llvm-13.0.1-1.5.7-linux-x86_64.jar/org/bytedeco/llvm/linux-x86_64/libLLVM-13.so
+7faaebf7f000-7faaebf8a000 rw-p 06a52000 08:05 946467                     /home/song/.javacpp/cache/llvm-13.0.1-1.5.7-linux-x86_64.jar/org/bytedeco/llvm/linux-x86_64/libLLVM-13.so
+7faaebf8a000-7faaec000000 rw-p 00000000 00:00 0 
+7faaec000000-7faaec021000 rw-p 00000000 00:00 0 
+7faaec021000-7faaf0000000 ---p 00000000 00:00 0 
+7faaf0000000-7faaf0021000 rw-p 00000000 00:00 0 
+7faaf0021000-7faaf4000000 ---p 00000000 00:00 0 
+7faaf4000000-7faaf4021000 rw-p 00000000 00:00 0 
+7faaf4021000-7faaf8000000 ---p 00000000 00:00 0 
+7faaf8000000-7faaf8280000 rw-p 00000000 00:00 0 
+7faaf8280000-7faafc000000 ---p 00000000 00:00 0 
+7faaffb4a000-7faaffbaf000 r--p 00000000 08:05 946473                     /home/song/.javacpp/cache/llvm-13.0.1-1.5.7-linux-x86_64.jar/org/bytedeco/llvm/linux-x86_64/libjniLLVM.so
+7faaffbaf000-7faaffc1d000 r-xp 00065000 08:05 946473                     /home/song/.javacpp/cache/llvm-13.0.1-1.5.7-linux-x86_64.jar/org/bytedeco/llvm/linux-x86_64/libjniLLVM.so
+7faaffc1d000-7faaffc48000 r--p 000d3000 08:05 946473                     /home/song/.javacpp/cache/llvm-13.0.1-1.5.7-linux-x86_64.jar/org/bytedeco/llvm/linux-x86_64/libjniLLVM.so
+7faaffc48000-7faaffc4b000 r--p 000fd000 08:05 946473                     /home/song/.javacpp/cache/llvm-13.0.1-1.5.7-linux-x86_64.jar/org/bytedeco/llvm/linux-x86_64/libjniLLVM.so
+7faaffc4b000-7faaffc4e000 rw-p 00100000 08:05 946473                     /home/song/.javacpp/cache/llvm-13.0.1-1.5.7-linux-x86_64.jar/org/bytedeco/llvm/linux-x86_64/libjniLLVM.so
+7faaffc4e000-7faaffc50000 rw-p 00000000 00:00 0 
+7faaffc50000-7faaffc57000 r--p 00000000 08:05 946468                     /home/song/.javacpp/cache/llvm-13.0.1-1.5.7-linux-x86_64.jar/org/bytedeco/llvm/linux-x86_64/libLTO.so.13
+7faaffc57000-7faaffc5f000 r-xp 00007000 08:05 946468                     /home/song/.javacpp/cache/llvm-13.0.1-1.5.7-linux-x86_64.jar/org/bytedeco/llvm/linux-x86_64/libLTO.so.13
+7faaffc5f000-7faaffc61000 r--p 0000f000 08:05 946468                     /home/song/.javacpp/cache/llvm-13.0.1-1.5.7-linux-x86_64.jar/org/bytedeco/llvm/linux-x86_64/libLTO.so.13
+7faaffc61000-7faaffc62000 r--p 00010000 08:05 946468                     /home/song/.javacpp/cache/llvm-13.0.1-1.5.7-linux-x86_64.jar/org/bytedeco/llvm/linux-x86_64/libLTO.so.13
+7faaffc62000-7faaffc63000 rw-p 00011000 08:05 946468                     /home/song/.javacpp/cache/llvm-13.0.1-1.5.7-linux-x86_64.jar/org/bytedeco/llvm/linux-x86_64/libLTO.so.13
+7faaffc63000-7faaffcc2000 r--s 065b8000 08:05 663576                     /usr/local/lib/llvm-13.0.1-1.5.7-linux-x86_64.jar
+7faaffcc2000-7faaffcc5000 ---p 00000000 00:00 0 
+7faaffcc5000-7faaffdc3000 rw-p 00000000 00:00 0 
+7faaffdc3000-7faaffdca000 r--s 00070000 08:05 663572                     /usr/local/lib/javacpp-1.5.7.jar
+7faaffdd1000-7faaffdd2000 r--p 00000000 08:05 946471                     /home/song/.javacpp/cache/llvm-13.0.1-1.5.7-linux-x86_64.jar/org/bytedeco/llvm/linux-x86_64/libRemarks.so.13
+7faaffdd2000-7faaffdd3000 r-xp 00001000 08:05 946471                     /home/song/.javacpp/cache/llvm-13.0.1-1.5.7-linux-x86_64.jar/org/bytedeco/llvm/linux-x86_64/libRemarks.so.13
+7faaffdd3000-7faaffdd4000 r--p 00002000 08:05 946471                     /home/song/.javacpp/cache/llvm-13.0.1-1.5.7-linux-x86_64.jar/org/bytedeco/llvm/linux-x86_64/libRemarks.so.13
+7faaffdd4000-7faaffdd5000 r--p 00002000 08:05 946471                     /home/song/.javacpp/cache/llvm-13.0.1-1.5.7-linux-x86_64.jar/org/bytedeco/llvm/linux-x86_64/libRemarks.so.13
+7faaffdd5000-7faaffdd6000 rw-p 00003000 08:05 946471                     /home/song/.javacpp/cache/llvm-13.0.1-1.5.7-linux-x86_64.jar/org/bytedeco/llvm/linux-x86_64/libRemarks.so.13
+7faaffdd6000-7faaffdda000 r--p 00000000 08:05 946392                     /home/song/.javacpp/cache/javacpp-1.5.7-linux-x86_64.jar/org/bytedeco/javacpp/linux-x86_64/libjnijavacpp.so
+7faaffdda000-7faaffde1000 r-xp 00004000 08:05 946392                     /home/song/.javacpp/cache/javacpp-1.5.7-linux-x86_64.jar/org/bytedeco/javacpp/linux-x86_64/libjnijavacpp.so
+7faaffde1000-7faaffde5000 r--p 0000b000 08:05 946392                     /home/song/.javacpp/cache/javacpp-1.5.7-linux-x86_64.jar/org/bytedeco/javacpp/linux-x86_64/libjnijavacpp.so
+7faaffde5000-7faaffde6000 r--p 0000e000 08:05 946392                     /home/song/.javacpp/cache/javacpp-1.5.7-linux-x86_64.jar/org/bytedeco/javacpp/linux-x86_64/libjnijavacpp.so
+7faaffde6000-7faaffde7000 rw-p 0000f000 08:05 946392                     /home/song/.javacpp/cache/javacpp-1.5.7-linux-x86_64.jar/org/bytedeco/javacpp/linux-x86_64/libjnijavacpp.so
+7faaffde7000-7faaffdfe000 r--s 0018a000 08:05 663574                     /usr/local/lib/kotlin-stdlib-1.9.0.jar
+7faaffdfe000-7faaffdff000 ---p 00000000 00:00 0 
+7faaffdff000-7faaffeff000 rw-p 00000000 00:00 0 
+7faaffeff000-7faafff02000 ---p 00000000 00:00 0 
+7faafff02000-7fab00000000 rw-p 00000000 00:00 0 
+7fab00000000-7fab00021000 rw-p 00000000 00:00 0 
+7fab00021000-7fab04000000 ---p 00000000 00:00 0 
+7fab04000000-7fab0418a000 rw-p 00000000 00:00 0 
+7fab0418a000-7fab08000000 ---p 00000000 00:00 0 
+7fab08000000-7fab08021000 rw-p 00000000 00:00 0 
+7fab08021000-7fab0c000000 ---p 00000000 00:00 0 
+7fab0c000000-7fab0c021000 rw-p 00000000 00:00 0 
+7fab0c021000-7fab10000000 ---p 00000000 00:00 0 
+7fab10000000-7fab10021000 rw-p 00000000 00:00 0 
+7fab10021000-7fab14000000 ---p 00000000 00:00 0 
+7fab14000000-7fab14021000 rw-p 00000000 00:00 0 
+7fab14021000-7fab18000000 ---p 00000000 00:00 0 
+7fab18000000-7fab18021000 rw-p 00000000 00:00 0 
+7fab18021000-7fab1c000000 ---p 00000000 00:00 0 
+7fab1c000000-7fab1c00c000 r--s 0007f000 08:05 663577                     /usr/local/lib/llvm4j-0.1.2-SNAPSHOT.jar
+7fab1c00c000-7fab1c026000 r--s 001e7000 08:05 657035                     /usr/local/lib/antlr-4.9.1-complete.jar
+7fab1c026000-7fab1c057000 rw-p 00000000 00:00 0 
+7fab1c057000-7fab1c05c000 r--p 00000000 08:05 664973                     /usr/lib/jvm/java-8-openjdk-amd64/jre/lib/amd64/libnet.so
+7fab1c05c000-7fab1c06d000 r-xp 00005000 08:05 664973                     /usr/lib/jvm/java-8-openjdk-amd64/jre/lib/amd64/libnet.so
+7fab1c06d000-7fab1c071000 r--p 00016000 08:05 664973                     /usr/lib/jvm/java-8-openjdk-amd64/jre/lib/amd64/libnet.so
+7fab1c071000-7fab1c072000 r--p 00019000 08:05 664973                     /usr/lib/jvm/java-8-openjdk-amd64/jre/lib/amd64/libnet.so
+7fab1c072000-7fab1c073000 rw-p 0001a000 08:05 664973                     /usr/lib/jvm/java-8-openjdk-amd64/jre/lib/amd64/libnet.so
+7fab1c073000-7fab1c07a000 r--p 00000000 08:05 664974                     /usr/lib/jvm/java-8-openjdk-amd64/jre/lib/amd64/libnio.so
+7fab1c07a000-7fab1c083000 r-xp 00007000 08:05 664974                     /usr/lib/jvm/java-8-openjdk-amd64/jre/lib/amd64/libnio.so
+7fab1c083000-7fab1c086000 r--p 00010000 08:05 664974                     /usr/lib/jvm/java-8-openjdk-amd64/jre/lib/amd64/libnio.so
+7fab1c086000-7fab1c087000 r--p 00012000 08:05 664974                     /usr/lib/jvm/java-8-openjdk-amd64/jre/lib/amd64/libnio.so
+7fab1c087000-7fab1c088000 rw-p 00013000 08:05 664974                     /usr/lib/jvm/java-8-openjdk-amd64/jre/lib/amd64/libnio.so
+7fab1c088000-7fab1c089000 ---p 00000000 00:00 0 
+7fab1c089000-7fab1c08c000 ---p 00000000 00:00 0 
+7fab1c08c000-7fab1c189000 rw-p 00000000 00:00 0 
+7fab1c189000-7fab1c18a000 ---p 00000000 00:00 0 
+7fab1c18a000-7fab1c18d000 ---p 00000000 00:00 0 
+7fab1c18d000-7fab1c28a000 rw-p 00000000 00:00 0 
+7fab1c28a000-7fab1c28d000 ---p 00000000 00:00 0 
+7fab1c28d000-7fab1c38b000 rw-p 00000000 00:00 0 
+7fab1c38b000-7fab1cbfc000 r--p 00000000 08:05 524712                     /usr/lib/locale/locale-archive
+7fab1cbfc000-7fab1cbff000 ---p 00000000 00:00 0 
+7fab1cbff000-7fab1ccfd000 rw-p 00000000 00:00 0 
+7fab1ccfd000-7fab1cd00000 ---p 00000000 00:00 0 
+7fab1cd00000-7fab1cdfe000 rw-p 00000000 00:00 0 
+7fab1cdfe000-7fab1cdff000 ---p 00000000 00:00 0 
+7fab1cdff000-7fab1d000000 rw-p 00000000 00:00 0 
+7fab1d000000-7fab1d270000 rwxp 00000000 00:00 0 
+7fab1d270000-7fab2c000000 ---p 00000000 00:00 0 
+7fab2c000000-7fab2c434000 rw-p 00000000 00:00 0 
+7fab2c434000-7fab30000000 ---p 00000000 00:00 0 
+7fab30001000-7fab30003000 r--s 00005000 08:05 663573                     /usr/local/lib/javacpp-1.5.7-linux-x86_64.jar
+7fab30003000-7fab30004000 r--s 00000000 08:05 663578                     /usr/local/lib/llvm-platform-13.0.1-1.5.7.jar
+7fab30004000-7fab3000a000 r--s 0002a000 08:05 663575                     /usr/local/lib/llvm-13.0.1-1.5.7.jar
+7fab3000a000-7fab3000d000 r--s 00042000 08:05 665003                     /usr/lib/jvm/java-8-openjdk-amd64/jre/lib/ext/sunpkcs11.jar
+7fab3000d000-7fab3000f000 r--s 0000c000 08:05 657537                     /usr/share/java/java-atk-wrapper.jar
+7fab3000f000-7fab30015000 r--s 0003e000 08:05 665002                     /usr/lib/jvm/java-8-openjdk-amd64/jre/lib/ext/sunjce_provider.jar
+7fab30015000-7fab30031000 r--s 00394000 08:05 664995                     /usr/lib/jvm/java-8-openjdk-amd64/jre/lib/ext/cldrdata.jar
+7fab30031000-7fab3004c000 r--s 001d6000 08:05 665000                     /usr/lib/jvm/java-8-openjdk-amd64/jre/lib/ext/nashorn.jar
+7fab3004c000-7fab30056000 r--s 00117000 08:05 664999                     /usr/lib/jvm/java-8-openjdk-amd64/jre/lib/ext/localedata.jar
+7fab30056000-7fab30058000 r--s 00010000 08:05 665004                     /usr/lib/jvm/java-8-openjdk-amd64/jre/lib/ext/zipfs.jar
+7fab30058000-7fab3005a000 r--s 00008000 08:05 665001                     /usr/lib/jvm/java-8-openjdk-amd64/jre/lib/ext/sunec.jar
+7fab3005a000-7fab30913000 rw-p 00000000 00:00 0 
+7fab30913000-7fab30ae5000 r--s 03cd0000 08:05 665027                     /usr/lib/jvm/java-8-openjdk-amd64/jre/lib/rt.jar
+7fab30ae5000-7fab311de000 rw-p 00000000 00:00 0 
+7fab311de000-7fab313de000 ---p 00000000 00:00 0 
+7fab313de000-7fab33426000 rw-p 00000000 00:00 0 
+7fab33426000-7fab33427000 ---p 00000000 00:00 0 
+7fab33427000-7fab33527000 rw-p 00000000 00:00 0 
+7fab33527000-7fab33528000 ---p 00000000 00:00 0 
+7fab33528000-7fab3363d000 rw-p 00000000 00:00 0 
+7fab3363d000-7fab3376c000 ---p 00000000 00:00 0 
+7fab3376c000-7fab33781000 rw-p 00000000 00:00 0 
+7fab33781000-7fab338af000 ---p 00000000 00:00 0 
+7fab338af000-7fab338ba000 rw-p 00000000 00:00 0 
+7fab338ba000-7fab33951000 ---p 00000000 00:00 0 
+7fab33951000-7fab3395c000 rw-p 00000000 00:00 0 
+7fab3395c000-7fab33d12000 ---p 00000000 00:00 0 
+7fab33d12000-7fab33d15000 r--p 00000000 08:05 526598                     /usr/lib/x86_64-linux-gnu/libnss_files-2.31.so
+7fab33d15000-7fab33d1c000 r-xp 00003000 08:05 526598                     /usr/lib/x86_64-linux-gnu/libnss_files-2.31.so
+7fab33d1c000-7fab33d1e000 r--p 0000a000 08:05 526598                     /usr/lib/x86_64-linux-gnu/libnss_files-2.31.so
+7fab33d1e000-7fab33d1f000 r--p 0000b000 08:05 526598                     /usr/lib/x86_64-linux-gnu/libnss_files-2.31.so
+7fab33d1f000-7fab33d20000 rw-p 0000c000 08:05 526598                     /usr/lib/x86_64-linux-gnu/libnss_files-2.31.so
+7fab33d20000-7fab33d26000 rw-p 00000000 00:00 0 
+7fab33d26000-7fab33d28000 r--s 00001000 08:05 664996                     /usr/lib/jvm/java-8-openjdk-amd64/jre/lib/ext/dnsns.jar
+7fab33d28000-7fab33d2b000 r--s 0000f000 08:05 664997                     /usr/lib/jvm/java-8-openjdk-amd64/jre/lib/ext/icedtea-sound.jar
+7fab33d2b000-7fab33d2e000 r--p 00000000 08:05 664981                     /usr/lib/jvm/java-8-openjdk-amd64/jre/lib/amd64/libzip.so
+7fab33d2e000-7fab33d33000 r-xp 00003000 08:05 664981                     /usr/lib/jvm/java-8-openjdk-amd64/jre/lib/amd64/libzip.so
+7fab33d33000-7fab33d35000 r--p 00008000 08:05 664981                     /usr/lib/jvm/java-8-openjdk-amd64/jre/lib/amd64/libzip.so
+7fab33d35000-7fab33d36000 r--p 00009000 08:05 664981                     /usr/lib/jvm/java-8-openjdk-amd64/jre/lib/amd64/libzip.so
+7fab33d36000-7fab33d37000 rw-p 0000a000 08:05 664981                     /usr/lib/jvm/java-8-openjdk-amd64/jre/lib/amd64/libzip.so
+7fab33d37000-7fab33d44000 r--p 00000000 08:05 664962                     /usr/lib/jvm/java-8-openjdk-amd64/jre/lib/amd64/libjava.so
+7fab33d44000-7fab33d5c000 r-xp 0000d000 08:05 664962                     /usr/lib/jvm/java-8-openjdk-amd64/jre/lib/amd64/libjava.so
+7fab33d5c000-7fab33d63000 r--p 00025000 08:05 664962                     /usr/lib/jvm/java-8-openjdk-amd64/jre/lib/amd64/libjava.so
+7fab33d63000-7fab33d64000 r--p 0002b000 08:05 664962                     /usr/lib/jvm/java-8-openjdk-amd64/jre/lib/amd64/libjava.so
+7fab33d64000-7fab33d66000 rw-p 0002c000 08:05 664962                     /usr/lib/jvm/java-8-openjdk-amd64/jre/lib/amd64/libjava.so
+7fab33d66000-7fab33d6b000 r--p 00000000 08:05 664980                     /usr/lib/jvm/java-8-openjdk-amd64/jre/lib/amd64/libverify.so
+7fab33d6b000-7fab33d74000 r-xp 00005000 08:05 664980                     /usr/lib/jvm/java-8-openjdk-amd64/jre/lib/amd64/libverify.so
+7fab33d74000-7fab33d76000 r--p 0000e000 08:05 664980                     /usr/lib/jvm/java-8-openjdk-amd64/jre/lib/amd64/libverify.so
+7fab33d76000-7fab33d78000 r--p 0000f000 08:05 664980                     /usr/lib/jvm/java-8-openjdk-amd64/jre/lib/amd64/libverify.so
+7fab33d78000-7fab33d79000 rw-p 00011000 08:05 664980                     /usr/lib/jvm/java-8-openjdk-amd64/jre/lib/amd64/libverify.so
+7fab33d79000-7fab33d7b000 r--p 00000000 08:05 526848                     /usr/lib/x86_64-linux-gnu/librt-2.31.so
+7fab33d7b000-7fab33d7f000 r-xp 00002000 08:05 526848                     /usr/lib/x86_64-linux-gnu/librt-2.31.so
+7fab33d7f000-7fab33d81000 r--p 00006000 08:05 526848                     /usr/lib/x86_64-linux-gnu/librt-2.31.so
+7fab33d81000-7fab33d82000 r--p 00007000 08:05 526848                     /usr/lib/x86_64-linux-gnu/librt-2.31.so
+7fab33d82000-7fab33d83000 rw-p 00008000 08:05 526848                     /usr/lib/x86_64-linux-gnu/librt-2.31.so
+7fab33d83000-7fab33d84000 ---p 00000000 00:00 0 
+7fab33d84000-7fab33d87000 ---p 00000000 00:00 0 
+7fab33d87000-7fab33e84000 rw-p 00000000 00:00 0 
+7fab33e84000-7fab33e87000 r--p 00000000 08:05 526522                     /usr/lib/x86_64-linux-gnu/libgcc_s.so.1
+7fab33e87000-7fab33e99000 r-xp 00003000 08:05 526522                     /usr/lib/x86_64-linux-gnu/libgcc_s.so.1
+7fab33e99000-7fab33e9d000 r--p 00015000 08:05 526522                     /usr/lib/x86_64-linux-gnu/libgcc_s.so.1
+7fab33e9d000-7fab33e9e000 r--p 00018000 08:05 526522                     /usr/lib/x86_64-linux-gnu/libgcc_s.so.1
+7fab33e9e000-7fab33e9f000 rw-p 00019000 08:05 526522                     /usr/lib/x86_64-linux-gnu/libgcc_s.so.1
+7fab33e9f000-7fab33eac000 r--p 00000000 08:05 526546                     /usr/lib/x86_64-linux-gnu/libm-2.31.so
+7fab33eac000-7fab33f53000 r-xp 0000d000 08:05 526546                     /usr/lib/x86_64-linux-gnu/libm-2.31.so
+7fab33f53000-7fab33fec000 r--p 000b4000 08:05 526546                     /usr/lib/x86_64-linux-gnu/libm-2.31.so
+7fab33fec000-7fab33fed000 r--p 0014c000 08:05 526546                     /usr/lib/x86_64-linux-gnu/libm-2.31.so
+7fab33fed000-7fab33fee000 rw-p 0014d000 08:05 526546                     /usr/lib/x86_64-linux-gnu/libm-2.31.so
+7fab33fee000-7fab34084000 r--p 00000000 08:05 526495                     /usr/lib/x86_64-linux-gnu/libstdc++.so.6.0.28
+7fab34084000-7fab34175000 r-xp 00096000 08:05 526495                     /usr/lib/x86_64-linux-gnu/libstdc++.so.6.0.28
+7fab34175000-7fab341be000 r--p 00187000 08:05 526495                     /usr/lib/x86_64-linux-gnu/libstdc++.so.6.0.28
+7fab341be000-7fab341bf000 ---p 001d0000 08:05 526495                     /usr/lib/x86_64-linux-gnu/libstdc++.so.6.0.28
+7fab341bf000-7fab341ca000 r--p 001d0000 08:05 526495                     /usr/lib/x86_64-linux-gnu/libstdc++.so.6.0.28
+7fab341ca000-7fab341cd000 rw-p 001db000 08:05 526495                     /usr/lib/x86_64-linux-gnu/libstdc++.so.6.0.28
+7fab341cd000-7fab341d0000 rw-p 00000000 00:00 0 
+7fab341d0000-7fab343c6000 r--p 00000000 08:05 664984                     /usr/lib/jvm/java-8-openjdk-amd64/jre/lib/amd64/server/libjvm.so
+7fab343c6000-7fab34d32000 r-xp 001f6000 08:05 664984                     /usr/lib/jvm/java-8-openjdk-amd64/jre/lib/amd64/server/libjvm.so
+7fab34d32000-7fab34ee5000 r--p 00b62000 08:05 664984                     /usr/lib/jvm/java-8-openjdk-amd64/jre/lib/amd64/server/libjvm.so
+7fab34ee5000-7fab34f7b000 r--p 00d14000 08:05 664984                     /usr/lib/jvm/java-8-openjdk-amd64/jre/lib/amd64/server/libjvm.so
+7fab34f7b000-7fab34fa4000 rw-p 00daa000 08:05 664984                     /usr/lib/jvm/java-8-openjdk-amd64/jre/lib/amd64/server/libjvm.so
+7fab34fa4000-7fab34fd9000 rw-p 00000000 00:00 0 
+7fab34fd9000-7fab34ffb000 r--p 00000000 08:05 526535                     /usr/lib/x86_64-linux-gnu/libc-2.31.so
+7fab34ffb000-7fab35173000 r-xp 00022000 08:05 526535                     /usr/lib/x86_64-linux-gnu/libc-2.31.so
+7fab35173000-7fab351c1000 r--p 0019a000 08:05 526535                     /usr/lib/x86_64-linux-gnu/libc-2.31.so
+7fab351c1000-7fab351c5000 r--p 001e7000 08:05 526535                     /usr/lib/x86_64-linux-gnu/libc-2.31.so
+7fab351c5000-7fab351c7000 rw-p 001eb000 08:05 526535                     /usr/lib/x86_64-linux-gnu/libc-2.31.so
+7fab351c7000-7fab351cb000 rw-p 00000000 00:00 0 
+7fab351cb000-7fab351cc000 r--p 00000000 08:05 526537                     /usr/lib/x86_64-linux-gnu/libdl-2.31.so
+7fab351cc000-7fab351ce000 r-xp 00001000 08:05 526537                     /usr/lib/x86_64-linux-gnu/libdl-2.31.so
+7fab351ce000-7fab351cf000 r--p 00003000 08:05 526537                     /usr/lib/x86_64-linux-gnu/libdl-2.31.so
+7fab351cf000-7fab351d0000 r--p 00003000 08:05 526537                     /usr/lib/x86_64-linux-gnu/libdl-2.31.so
+7fab351d0000-7fab351d1000 rw-p 00004000 08:05 526537                     /usr/lib/x86_64-linux-gnu/libdl-2.31.so
+7fab351d1000-7fab351d4000 r--p 00000000 08:05 664948                     /usr/lib/jvm/java-8-openjdk-amd64/jre/lib/amd64/jli/libjli.so
+7fab351d4000-7fab351de000 r-xp 00003000 08:05 664948                     /usr/lib/jvm/java-8-openjdk-amd64/jre/lib/amd64/jli/libjli.so
+7fab351de000-7fab351e1000 r--p 0000d000 08:05 664948                     /usr/lib/jvm/java-8-openjdk-amd64/jre/lib/amd64/jli/libjli.so
+7fab351e1000-7fab351e2000 r--p 0000f000 08:05 664948                     /usr/lib/jvm/java-8-openjdk-amd64/jre/lib/amd64/jli/libjli.so
+7fab351e2000-7fab351e3000 rw-p 00010000 08:05 664948                     /usr/lib/jvm/java-8-openjdk-amd64/jre/lib/amd64/jli/libjli.so
+7fab351e3000-7fab351e5000 r--p 00000000 08:05 532922                     /usr/lib/x86_64-linux-gnu/libz.so.1.2.11
+7fab351e5000-7fab351f6000 r-xp 00002000 08:05 532922                     /usr/lib/x86_64-linux-gnu/libz.so.1.2.11
+7fab351f6000-7fab351fc000 r--p 00013000 08:05 532922                     /usr/lib/x86_64-linux-gnu/libz.so.1.2.11
+7fab351fc000-7fab351fd000 ---p 00019000 08:05 532922                     /usr/lib/x86_64-linux-gnu/libz.so.1.2.11
+7fab351fd000-7fab351fe000 r--p 00019000 08:05 532922                     /usr/lib/x86_64-linux-gnu/libz.so.1.2.11
+7fab351fe000-7fab351ff000 rw-p 0001a000 08:05 532922                     /usr/lib/x86_64-linux-gnu/libz.so.1.2.11
+7fab351ff000-7fab35205000 r--p 00000000 08:05 526846                     /usr/lib/x86_64-linux-gnu/libpthread-2.31.so
+7fab35205000-7fab35216000 r-xp 00006000 08:05 526846                     /usr/lib/x86_64-linux-gnu/libpthread-2.31.so
+7fab35216000-7fab3521c000 r--p 00017000 08:05 526846                     /usr/lib/x86_64-linux-gnu/libpthread-2.31.so
+7fab3521c000-7fab3521d000 r--p 0001c000 08:05 526846                     /usr/lib/x86_64-linux-gnu/libpthread-2.31.so
+7fab3521d000-7fab3521e000 rw-p 0001d000 08:05 526846                     /usr/lib/x86_64-linux-gnu/libpthread-2.31.so
+7fab3521e000-7fab35222000 rw-p 00000000 00:00 0 
+7fab35222000-7fab35223000 r--s 0000a000 08:05 664998                     /usr/lib/jvm/java-8-openjdk-amd64/jre/lib/ext/jaccess.jar
+7fab35223000-7fab3522a000 r--s 000d3000 08:05 665020                     /usr/lib/jvm/java-8-openjdk-amd64/jre/lib/jfr.jar
+7fab3522a000-7fab35232000 rw-s 00000000 08:05 1049945                    /tmp/hsperfdata_song/12778
+7fab35232000-7fab35235000 rw-p 00000000 00:00 0 
+7fab35235000-7fab35236000 r--p 00000000 08:05 526482                     /usr/lib/x86_64-linux-gnu/ld-2.31.so
+7fab35236000-7fab35259000 r-xp 00001000 08:05 526482                     /usr/lib/x86_64-linux-gnu/ld-2.31.so
+7fab35259000-7fab35261000 r--p 00024000 08:05 526482                     /usr/lib/x86_64-linux-gnu/ld-2.31.so
+7fab35261000-7fab35262000 r--p 00000000 00:00 0 
+7fab35262000-7fab35263000 r--p 0002c000 08:05 526482                     /usr/lib/x86_64-linux-gnu/ld-2.31.so
+7fab35263000-7fab35264000 rw-p 0002d000 08:05 526482                     /usr/lib/x86_64-linux-gnu/ld-2.31.so
+7fab35264000-7fab35265000 rw-p 00000000 00:00 0 
+7ffefe649000-7ffefe66a000 rw-p 00000000 00:00 0                          [stack]
+7ffefe67d000-7ffefe681000 r--p 00000000 00:00 0                          [vvar]
+7ffefe681000-7ffefe683000 r-xp 00000000 00:00 0                          [vdso]
+ffffffffff600000-ffffffffff601000 --xp 00000000 00:00 0                  [vsyscall]
+
+VM Arguments:
+java_command: Main ./tests/test1.sysy ./tests/test1.ll
+java_class_path (initial): ./classes:/usr/local/lib/antlr-4.9.1-complete.jar:/usr/local/lib/llvm4j-0.1.2-SNAPSHOT.jar:/usr/local/lib/llvm-13.0.1-1.5.7.jar:/usr/local/lib/llvm-platform-13.0.1-1.5.7.jar:/usr/local/lib/javacpp-1.5.7.jar:/usr/local/lib/kotlin-stdlib-1.9.0.jar:/usr/local/lib/javacpp-1.5.7-linux-x86_64.jar:/usr/local/lib/llvm-13.0.1-1.5.7-linux-x86_64.jar
+Launcher Type: SUN_STANDARD
+
+Environment Variables:
+JAVA_HOME=/usr/lib/jvm/java-8-openjdk-amd64/jre
+CLASSPATH=/usr/local/lib/antlr-*-complete.jar
+PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/snap/bin
+USERNAME=song
+SHELL=/bin/bash
+DISPLAY=:0
+
+Signal Handlers:
+SIGSEGV: [libjvm.so+0xb3b540], sa_mask[0]=11111111011111111101111111111110, sa_flags=SA_RESTART|SA_SIGINFO
+SIGBUS: [libjvm.so+0xb3b540], sa_mask[0]=11111111011111111101111111111110, sa_flags=SA_RESTART|SA_SIGINFO
+SIGFPE: [libjvm.so+0x97e160], sa_mask[0]=11111111011111111101111111111110, sa_flags=SA_RESTART|SA_SIGINFO
+SIGPIPE: [libjvm.so+0x97e160], sa_mask[0]=11111111011111111101111111111110, sa_flags=SA_RESTART|SA_SIGINFO
+SIGXFSZ: [libjvm.so+0x97e160], sa_mask[0]=11111111011111111101111111111110, sa_flags=SA_RESTART|SA_SIGINFO
+SIGILL: [libjvm.so+0x97e160], sa_mask[0]=11111111011111111101111111111110, sa_flags=SA_RESTART|SA_SIGINFO
+SIGUSR1: SIG_DFL, sa_mask[0]=00000000000000000000000000000000, sa_flags=none
+SIGUSR2: [libjvm.so+0x97e490], sa_mask[0]=00000000000000000000000000000000, sa_flags=SA_RESTART|SA_SIGINFO
+SIGHUP: [libjvm.so+0x97e3e0], sa_mask[0]=11111111011111111101111111111110, sa_flags=SA_RESTART|SA_SIGINFO
+SIGINT: [libjvm.so+0x97e3e0], sa_mask[0]=11111111011111111101111111111110, sa_flags=SA_RESTART|SA_SIGINFO
+SIGTERM: [libjvm.so+0x97e3e0], sa_mask[0]=11111111011111111101111111111110, sa_flags=SA_RESTART|SA_SIGINFO
+SIGQUIT: [libjvm.so+0x97e3e0], sa_mask[0]=11111111011111111101111111111110, sa_flags=SA_RESTART|SA_SIGINFO
+
+
+---------------  S Y S T E M  ---------------
+
+OS:DISTRIB_ID=Ubuntu
+DISTRIB_RELEASE=20.04
+DISTRIB_CODENAME=focal
+DISTRIB_DESCRIPTION="Ubuntu 20.04.6 LTS"
+
+uname:Linux 5.15.0-139-generic #149~20.04.1-Ubuntu SMP Wed Apr 16 08:29:56 UTC 2025 x86_64
+libc:glibc 2.31 NPTL 2.31 
+rlimit: STACK 8192k, CORE 0k, NPROC 15115, NOFILE 1048576, AS infinity
+load average:0.10 0.16 0.14
+
+/proc/meminfo:
+MemTotal:        3968960 kB
+MemFree:          619892 kB
+MemAvailable:    2257776 kB
+Buffers:           80144 kB
+Cached:          1772312 kB
+SwapCached:            0 kB
+Active:          1004116 kB
+Inactive:        1691276 kB
+Active(anon):       1868 kB
+Inactive(anon):   915780 kB
+Active(file):    1002248 kB
+Inactive(file):   775496 kB
+Unevictable:           0 kB
+Mlocked:               0 kB
+SwapTotal:        945416 kB
+SwapFree:         945416 kB
+Dirty:                32 kB
+Writeback:             0 kB
+AnonPages:        842976 kB
+Mapped:           367180 kB
+Shmem:             74712 kB
+KReclaimable:     128732 kB
+Slab:             224200 kB
+SReclaimable:     128732 kB
+SUnreclaim:        95468 kB
+KernelStack:       10672 kB
+PageTables:        15508 kB
+NFS_Unstable:          0 kB
+Bounce:                0 kB
+WritebackTmp:          0 kB
+CommitLimit:     2929896 kB
+Committed_AS:    3924712 kB
+VmallocTotal:   34359738367 kB
+VmallocUsed:       61240 kB
+VmallocChunk:          0 kB
+Percpu:           132608 kB
+HardwareCorrupted:     0 kB
+AnonHugePages:         0 kB
+ShmemHugePages:        0 kB
+ShmemPmdMapped:        0 kB
+FileHugePages:         0 kB
+FilePmdMapped:         0 kB
+HugePages_Total:       0
+HugePages_Free:        0
+HugePages_Rsvd:        0
+HugePages_Surp:        0
+Hugepagesize:       2048 kB
+Hugetlb:               0 kB
+DirectMap4k:      341824 kB
+DirectMap2M:     3852288 kB
+DirectMap1G:     2097152 kB
+
+container (cgroup) information:
+container_type: cgroupv1
+cpu_cpuset_cpus: 0-1
+cpu_memory_nodes: 0
+active_processor_count: 2
+cpu_quota: -1
+cpu_period: 100000
+cpu_shares: -1
+memory_limit_in_bytes: -1
+memory_and_swap_limit_in_bytes: -1
+memory_soft_limit_in_bytes: -1
+memory_usage_in_bytes: 1252220928
+memory_max_usage_in_bytes: 1346453504
+
+
+CPU:total 2 (initial active 2) (1 cores per cpu, 1 threads per core) family 6 model 140 stepping 1, cmov, cx8, fxsr, mmx, sse, sse2, sse3, ssse3, sse4.1, sse4.2, popcnt, avx, avx2, aes, clmul, erms, 3dnowpref, lzcnt, tsc, tscinvbit, bmi1, bmi2, adx
+
+/proc/cpuinfo:
+processor	: 0
+vendor_id	: GenuineIntel
+cpu family	: 6
+model		: 140
+model name	: 11th Gen Intel(R) Core(TM) i7-1165G7 @ 2.80GHz
+stepping	: 1
+microcode	: 0xffffffff
+cpu MHz		: 2803.212
+cache size	: 12288 KB
+physical id	: 0
+siblings	: 1
+core id		: 0
+cpu cores	: 1
+apicid		: 0
+initial apicid	: 0
+fpu		: yes
+fpu_exception	: yes
+cpuid level	: 27
+wp		: yes
+flags		: fpu vme de pse tsc msr pae mce cx8 apic sep mtrr pge mca cmov pat pse36 clflush mmx fxsr sse sse2 ss syscall nx pdpe1gb rdtscp lm constant_tsc arch_perfmon rep_good nopl xtopology tsc_reliable nonstop_tsc cpuid tsc_known_freq pni pclmulqdq ssse3 fma cx16 pcid sse4_1 sse4_2 x2apic movbe popcnt aes xsave avx f16c rdrand hypervisor lahf_lm abm 3dnowprefetch invpcid_single pti ssbd ibrs ibpb stibp fsgsbase tsc_adjust bmi1 avx2 smep bmi2 erms invpcid avx512f avx512dq rdseed adx smap avx512ifma clflushopt clwb avx512cd sha_ni avx512bw avx512vl xsaveopt xsavec xgetbv1 xsaves arat avx512vbmi umip avx512_vbmi2 gfni vaes vpclmulqdq avx512_vnni avx512_bitalg avx512_vpopcntdq rdpid movdiri movdir64b fsrm avx512_vp2intersect md_clear flush_l1d arch_capabilities
+bugs		: cpu_meltdown spectre_v1 spectre_v2 spec_store_bypass l1tf mds swapgs retbleed gds bhi
+bogomips	: 5606.42
+clflush size	: 64
+cache_alignment	: 64
+address sizes	: 45 bits physical, 48 bits virtual
+power management:
+
+processor	: 1
+vendor_id	: GenuineIntel
+cpu family	: 6
+model		: 140
+model name	: 11th Gen Intel(R) Core(TM) i7-1165G7 @ 2.80GHz
+stepping	: 1
+microcode	: 0xffffffff
+cpu MHz		: 2803.212
+cache size	: 12288 KB
+physical id	: 2
+siblings	: 1
+core id		: 0
+cpu cores	: 1
+apicid		: 2
+initial apicid	: 2
+fpu		: yes
+fpu_exception	: yes
+cpuid level	: 27
+wp		: yes
+flags		: fpu vme de pse tsc msr pae mce cx8 apic sep mtrr pge mca cmov pat pse36 clflush mmx fxsr sse sse2 ss syscall nx pdpe1gb rdtscp lm constant_tsc arch_perfmon rep_good nopl xtopology tsc_reliable nonstop_tsc cpuid tsc_known_freq pni pclmulqdq ssse3 fma cx16 pcid sse4_1 sse4_2 x2apic movbe popcnt aes xsave avx f16c rdrand hypervisor lahf_lm abm 3dnowprefetch invpcid_single pti ssbd ibrs ibpb stibp fsgsbase tsc_adjust bmi1 avx2 smep bmi2 erms invpcid avx512f avx512dq rdseed adx smap avx512ifma clflushopt clwb avx512cd sha_ni avx512bw avx512vl xsaveopt xsavec xgetbv1 xsaves arat avx512vbmi umip avx512_vbmi2 gfni vaes vpclmulqdq avx512_vnni avx512_bitalg avx512_vpopcntdq rdpid movdiri movdir64b fsrm avx512_vp2intersect md_clear flush_l1d arch_capabilities
+bugs		: cpu_meltdown spectre_v1 spectre_v2 spec_store_bypass l1tf mds swapgs retbleed gds bhi
+bogomips	: 5606.42
+clflush size	: 64
+cache_alignment	: 64
+address sizes	: 45 bits physical, 48 bits virtual
+power management:
+
+
+
+Memory: 4k page, physical 3968960k(619892k free), swap 945416k(945416k free)
+
+vm_info: OpenJDK 64-Bit Server VM (25.452-b09) for linux-amd64 JRE (1.8.0_452-8u452-ga~us1-0ubuntu1~20.04-b09), built on Apr 16 2025 10:33:22 by "buildd" with gcc 9.4.0
+
+time: Tue Jun  2 05:24:56 2026
+timezone: PDT
+elapsed time: 0.810161 seconds (0d 0h 0m 0s)
+
