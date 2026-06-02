@@ -290,7 +290,7 @@ public class LLVMVisitor extends SysYParserBaseVisitor<Value> {
         // LLVM需要i1类型的条件值，但SysY的条件表达式返回i32
         // 需要将整数条件转换为布尔值
         Value zero = context.getInt32Type().getConstant(0, false);
-        Value boolCond = builder.buildIntCompare(IntPredicate.NE, condValue, zero, Option.empty());
+        Value boolCond = builder.buildIntCompare(IntPredicate.NotEqual, condValue, zero, Option.empty());
         
         // 生成条件跳转
         if (hasElse) {
@@ -345,7 +345,7 @@ public class LLVMVisitor extends SysYParserBaseVisitor<Value> {
         Value condValue = visit(ctx.cond());
         // 将整数条件转换为布尔值
         Value zero = context.getInt32Type().getConstant(0, false);
-        Value boolCond = builder.buildIntCompare(IntPredicate.NE, condValue, zero, Option.empty());
+        Value boolCond = builder.buildIntCompare(IntPredicate.NotEqual, condValue, zero, Option.empty());
         builder.buildConditionalBranch(boolCond, bodyBlock, mergeBlock);
         
         // 生成循环体
