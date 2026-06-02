@@ -32,57 +32,34 @@ ANTLRPATH = $(shell find /usr/local/lib -name "antlr-*-complete.jar")
 # 所有jar包
 JARS = $(ANTLR_JAR):$(LLVM4J_JAR):$(LLVM_JAR):$(LLVM_PLATFORM_JAR):$(JAVACPP_JAR):$(KOTLIN_JAR):$(JAVACPP_PLATFORM_JAR):$(LLVM_PLATFORM_SPECIFIC_JAR)
 
-# 检查jar包是否存在
-check-jars:
-	@echo "检查依赖jar包:"
-	@test -f $(ANTLR_JAR) && echo "✓ $(ANTLR_JAR)" || echo "✗ 缺失: $(ANTLR_JAR)"
-	@test -f $(LLVM4J_JAR) && echo "✓ $(LLVM4J_JAR)" || echo "✗ 缺失: $(LLVM4J_JAR)"
-	@test -f $(LLVM_JAR) && echo "✓ $(LLVM_JAR)" || echo "✗ 缺失: $(LLVM_JAR)"
-	@test -f $(LLVM_PLATFORM_JAR) && echo "✓ $(LLVM_PLATFORM_JAR)" || echo "✗ 缺失: $(LLVM_PLATFORM_JAR)"
-	@test -f $(JAVACPP_JAR) && echo "✓ $(JAVACPP_JAR)" || echo "✗ 缺失: $(JAVACPP_JAR)"
-	@test -f $(KOTLIN_JAR) && echo "✓ $(KOTLIN_JAR)" || echo "✗ 缺失: $(KOTLIN_JAR)"
-	@test -f $(JAVACPP_PLATFORM_JAR) && echo "✓ $(JAVACPP_PLATFORM_JAR)" || echo "✗ 缺失: $(JAVACPP_PLATFORM_JAR)"
-	@test -f $(LLVM_PLATFORM_SPECIFIC_JAR) && echo "✓ $(LLVM_PLATFORM_SPECIFIC_JAR)" || echo "✗ 缺失: $(LLVM_PLATFORM_SPECIFIC_JAR)"
+antlr: $(LFILE) $(PFILE) 
+	$(ANTLR) $(PFILE) $(LFILE)
 
-# 主目标
 compile: antlr
 	$(call git_commit,"make")
 	mkdir -p classes
-	$(JAVAC) -cp "$(JARS):." $(JAVAFILE) -d classes
+	$(JAVAC) -classpath $(ANTLR_JAR):$(LLVM4J_JAR):$(LLVM_JAR):$(LLVM_PLATFORM_JAR):$(JAVACPP_JAR):$(KOTLIN_JAR):$(JAVACPP_PLATFORM_JAR):$(LLVM_PLATFORM_SPECIFIC_JAR) -d classes
 
-# 带优化运行
-run-opt: compile
-	$(JAVA) -cp "./classes:$(JARS)" Main $(FILEPATH) $(OUTPUT_PATH)
-
-# 普通运行
 run: compile
-	$(JAVA) -cp "./classes:$(JARS)" Main $(FILEPATH) $(OUTPUT_PATH)
+	java -classpath ./classes:$(ANTLR_JAR):$(LLVM4J_JAR):$(LLVM_JAR):$(LLVM_PLATFORM_JAR):$(JAVACPP_JAR):$(KOTLIN_JAR):$(JAVACPP_PLATFORM_JAR):$(LLVM_PLATFORM_SPECIFIC_JAR) Main $(FILEPATH)
 
-# 生成antlr文件
-antlr: $(LFILE) $(PFILE) 
-	$(ANTLR) -o . $(PFILE) $(LFILE)
-	# 删除可能存在的重复目录
-	@rm -rf src/src 2>/dev/null || true
-
-# 测试
 test: compile
 	$(call git_commit, "test")
-	$(JAVA) -cp "./classes:$(ANTLR_JAR)" Main ./tests/test1.sysy ./tests/test1.ll
+	nohup java -classpath ./classes:$(ANTLR_JAR):$(LLVM4J_JAR):$(LLVM_JAR):$(LLVM_PLATFORM_JAR):$(JAVACPP_JAR):$(KOTLIN_JAR):$(JAVACPP_PLATFORM_JAR):$(LLVM_PLATFORM_SPECIFIC_JAR) Main ./tests/test1.sysy &
 
-# 清理
+
 clean:
-	rm -f src/*.tokens src/*.interp
+	rm -f src/*.tokens
+	rm -f src/*.interp
 	rm -f src/SysYLexer.java src/SysYParser.java src/SysYParserBaseListener.java src/SysYParserBaseVisitor.java src/SysYParserListener.java src/SysYParserVisitor.java
 	rm -rf classes
 	rm -rf out
 	rm -rf src/.antlr
-	rm -f *.ll
-	# 清理可能存在的重复目录
-	@rm -rf src/src 2>/dev/null || true
 
-# 提交
+
 submit: clean
 	git gc
 	bash submit.sh
+
 
 .PHONY: compile antlr test run run-opt clean submit check-jars
