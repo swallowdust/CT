@@ -1,5 +1,5 @@
 import org.llvm4j.llvm4j.*;
-import org.llvm4j.llvm4j.enums.IntPredicate;
+import org.llvm4j.llvm4j.IntPredicate;
 import org.llvm4j.optional.Option;
 import java.util.*;
 

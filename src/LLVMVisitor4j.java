@@ -1,7 +1,7 @@
 import org.antlr.v4.runtime.tree.TerminalNode;
 import org.llvm4j.llvm4j.*;
-import org.llvm4j.llvm4j.enums.IntPredicate;
-import org.llvm4j.llvm4j.enums.WrapSemantics;
+import org.llvm4j.llvm4j.IntPredicate;
+import org.llvm4j.llvm4j.WrapSemantics;
 import org.llvm4j.optional.Option;
 import org.llvm4j.llvm4j.Value;
 import org.llvm4j.llvm4j.Type;
