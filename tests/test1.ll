@@ -11,7 +11,7 @@ entry:
   store i32 0, i32* %z, align 4
   %x1 = load i32, i32* %x, align 4
   %y1 = load i32, i32* %y, align 4
-  %0 = icmp ne i32 %y1, 0
+  %0 = icmp slt i32 %x1, %y1
   br i1 %0, label %if.then, label %if.else
 
 if.then:                                          ; preds = %entry

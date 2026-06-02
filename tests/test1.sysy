@@ -9,4 +9,5 @@ int main() {
     } else {
         z = 3;
     }
+    return z;
 }
