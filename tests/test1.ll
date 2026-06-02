@@ -3,44 +3,44 @@ source_filename = "module"
 
 define i32 @main() {
 entry:
-  %0 = alloca i32, align 4
-  store i32 10, i32* %0, align 4
-  %1 = alloca i32, align 4
-  store i32 3, i32* %1, align 4
-  %2 = alloca i32, align 4
-  %3 = load i32, i32* %0, align 4
-  %4 = load i32, i32* %1, align 4
-  %5 = add i32 %3, %4
-  store i32 %5, i32* %2, align 4
-  %6 = alloca i32, align 4
-  %7 = load i32, i32* %0, align 4
-  %8 = load i32, i32* %1, align 4
-  %9 = sub i32 %7, %8
-  store i32 %9, i32* %6, align 4
-  %10 = alloca i32, align 4
-  %11 = load i32, i32* %0, align 4
-  %12 = load i32, i32* %1, align 4
-  %13 = mul i32 %11, %12
-  store i32 %13, i32* %10, align 4
-  %14 = alloca i32, align 4
-  %15 = load i32, i32* %0, align 4
-  %16 = load i32, i32* %1, align 4
-  %17 = sdiv i32 %15, %16
-  store i32 %17, i32* %14, align 4
-  %18 = alloca i32, align 4
-  %19 = load i32, i32* %0, align 4
-  %20 = load i32, i32* %1, align 4
-  %21 = srem i32 %19, %20
-  store i32 %21, i32* %18, align 4
-  %22 = alloca i32, align 4
-  %23 = load i32, i32* %0, align 4
-  %24 = sub i32 0, %23
-  store i32 %24, i32* %22, align 4
-  %25 = alloca i32, align 4
-  %26 = load i32, i32* %0, align 4
-  %27 = icmp eq i32 %26, 0
-  %28 = zext i1 %27 to i32
-  store i32 %28, i32* %25, align 4
-  %29 = load i32, i32* %2, align 4
-  ret i32 %29
+  %a = alloca i32, align 4
+  store i32 10, i32* %a, align 4
+  %b = alloca i32, align 4
+  store i32 3, i32* %b, align 4
+  %sum = alloca i32, align 4
+  %a1 = load i32, i32* %a, align 4
+  %b1 = load i32, i32* %b, align 4
+  %0 = add i32 %a1, %b1
+  store i32 %0, i32* %sum, align 4
+  %diff = alloca i32, align 4
+  %a11 = load i32, i32* %a, align 4
+  %b12 = load i32, i32* %b, align 4
+  %1 = sub i32 %a11, %b12
+  store i32 %1, i32* %diff, align 4
+  %prod = alloca i32, align 4
+  %a13 = load i32, i32* %a, align 4
+  %b14 = load i32, i32* %b, align 4
+  %2 = mul i32 %a13, %b14
+  store i32 %2, i32* %prod, align 4
+  %quot = alloca i32, align 4
+  %a15 = load i32, i32* %a, align 4
+  %b16 = load i32, i32* %b, align 4
+  %3 = sdiv i32 %a15, %b16
+  store i32 %3, i32* %quot, align 4
+  %rem = alloca i32, align 4
+  %a17 = load i32, i32* %a, align 4
+  %b18 = load i32, i32* %b, align 4
+  %4 = srem i32 %a17, %b18
+  store i32 %4, i32* %rem, align 4
+  %neg = alloca i32, align 4
+  %a19 = load i32, i32* %a, align 4
+  %5 = sub i32 0, %a19
+  store i32 %5, i32* %neg, align 4
+  %not = alloca i32, align 4
+  %a110 = load i32, i32* %a, align 4
+  %6 = icmp eq i32 %a110, 0
+  %7 = zext i1 %6 to i32
+  store i32 %7, i32* %not, align 4
+  %sum1 = load i32, i32* %sum, align 4
+  ret i32 %sum1
 }

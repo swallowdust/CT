@@ -233,4 +233,122 @@ public class LLVMVisitor extends SysYParserBaseVisitor<Value> {
         }
         return Integer.parseInt(s);
     }
+    @Override
+    public Value visitAssignStmt(SysYParser.AssignStmtContext ctx) {
+        // 获取左值（变量名）
+        String varName = ctx.lVal().IDENT().getText();
+    
+        // 查找变量地址
+        Value alloca = variables.get(varName);
+        if (alloca == null) {
+            throw new RuntimeException("未定义的变量: " + varName);
+        }
+    
+        // 计算右值表达式
+        Value rightValue = visit(ctx.exp());
+    
+        // 生成store指令
+        builder.buildStore(rightValue, alloca);
+    
+        return rightValue;
+    }
+    
+    
+    @Override
+    public Value visitIfStmt(SysYParser.IfStmtContext ctx) {
+        // 创建基本块
+        BasicBlock thenBlock = context.newBasicBlock("if.then");
+        BasicBlock elseBlock = ctx.elseStmt() != null ? 
+            context.newBasicBlock("if.else") : null;
+        BasicBlock mergeBlock = context.newBasicBlock("if.merge");
+        
+        // 生成条件表达式
+        Value condValue = visit(ctx.cond());
+        
+        // 生成条件跳转
+        if (elseBlock != null) {
+            builder.buildConditionalBranch(condValue, thenBlock, elseBlock);
+        } else {
+            builder.buildConditionalBranch(condValue, thenBlock, mergeBlock);
+        }
+        
+        // 生成then块
+        builder.positionAfter(thenBlock);
+        visit(ctx.stmt(0));
+        builder.buildBranch(mergeBlock);
+        
+        // 生成else块（如果有）
+        if (elseBlock != null) {
+            builder.positionAfter(elseBlock);
+            visit(ctx.stmt(1));
+            builder.buildBranch(mergeBlock);
+        }
+        
+        // 跳转到合并块
+        builder.positionAfter(mergeBlock);
+        
+        return null;
+    }
+    
+    @Override
+    public Value visitWhileStmt(SysYParser.WhileStmtContext ctx) {
+        // 创建基本块
+        BasicBlock condBlock = context.newBasicBlock("while.cond");
+        BasicBlock bodyBlock = context.newBasicBlock("while.body");
+        BasicBlock mergeBlock = context.newBasicBlock("while.merge");
+        
+        // 保存循环信息，用于break和continue
+        loopStack.push(new LoopInfo(condBlock, mergeBlock));
+        
+        // 跳转到条件块
+        builder.buildBranch(condBlock);
+        
+        // 生成条件块
+        builder.positionAfter(condBlock);
+        Value condValue = visit(ctx.cond());
+        builder.buildConditionalBranch(condValue, bodyBlock, mergeBlock);
+        
+        // 生成循环体
+        builder.positionAfter(bodyBlock);
+        visit(ctx.stmt());
+        builder.buildBranch(condBlock);  // 循环回到条件判断
+        
+        // 跳转到合并块
+        builder.positionAfter(mergeBlock);
+        
+        // 弹出循环信息
+        loopStack.pop();
+        
+        return null;
+    }
+    
+    private Stack<LoopInfo> loopStack = new Stack<>();
+
+    private static class LoopInfo {
+        BasicBlock condBlock;
+        BasicBlock mergeBlock;
+        
+        LoopInfo(BasicBlock condBlock, BasicBlock mergeBlock) {
+            this.condBlock = condBlock;
+            this.mergeBlock = mergeBlock;
+        }
+    }
+
+    @Override
+    public Value visitBreakStmt(SysYParser.BreakStmtContext ctx) {
+        if (loopStack.isEmpty()) {
+            throw new RuntimeException("break语句不在循环内");
+        }
+        builder.buildBranch(loopStack.peek().mergeBlock);
+        return null;
+    }
+
+    @Override
+    public Value visitContinueStmt(SysYParser.ContinueStmtContext ctx) {
+        if (loopStack.isEmpty()) {
+            throw new RuntimeException("continue语句不在循环内");
+        }
+        builder.buildBranch(loopStack.peek().condBlock);
+        return null;
+    }
 }
