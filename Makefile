@@ -45,7 +45,7 @@ run: compile
 
 test: compile
 	$(call git_commit, "test")
-	nohup java -classpath ./classes:$(ANTLR_JAR):$(LLVM4J_JAR):$(LLVM_JAR):$(LLVM_PLATFORM_JAR):$(JAVACPP_JAR):$(KOTLIN_JAR):$(JAVACPP_PLATFORM_JAR):$(LLVM_PLATFORM_SPECIFIC_JAR) Main ./tests/test1.sysy ./out/test1.ll
+	nohup java -classpath ./classes:$(ANTLR_JAR):$(LLVM4J_JAR):$(LLVM_JAR):$(LLVM_PLATFORM_JAR):$(JAVACPP_JAR):$(KOTLIN_JAR):$(JAVACPP_PLATFORM_JAR):$(LLVM_PLATFORM_SPECIFIC_JAR) Main ./tests/test1.sysy & ./out/test1.ll
 
 
 clean:
