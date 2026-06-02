@@ -6,10 +6,7 @@ int main() {
     
     if (x < y) {
         if (x > 0) {
-            z = 1;
-        } else {
             z = 2;
-        }
     } else {
         z = 3;
     }
