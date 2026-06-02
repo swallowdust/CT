@@ -1,137 +1,24 @@
+// tests/test_optimization.sysy
 int main() {
-    int i = 0;
-    int sum = 0;
-    int break_count = 0;
-    int continue_count = 0;
+    int a = 10;
+    int b = 20;
+    int c = a + b;  // 应该优化为30
     
-    // 测试1：基本while循环
-    int basic_sum = 0;
-    int j = 0;
-    while (j < 5) {
-        basic_sum = basic_sum + j;
-        j = j + 1;
-    }
-    // basic_sum 应该是 0+1+2+3+4 = 10
+    int d = 5;
+    int e = 0;
     
-    // 测试2：while循环中的break
-    int k = 0;
-    int break_sum = 0;
-    while (1) {           // 无限循环
-        break_sum = break_sum + k;
-        k = k + 1;
-        if (k > 5) {
-            break;        // 当k>5时跳出循环
-        }
-    }
-    // break_sum 应该是 0+1+2+3+4+5 = 15
-    
-    // 测试3：while循环中的continue
-    int m = 0;
-    int continue_sum = 0;
-    while (m < 10) {
-        m = m + 1;
-        if (m % 2 == 0) {
-            continue_count = continue_count + 1;
-            continue;     // 跳过偶数
-        }
-        continue_sum = continue_sum + m;
-    }
-    // continue_sum 应该是 1+3+5+7+9 = 25
-    
-    // 测试4：while循环中的嵌套if和break
-    int n = 0;
-    int nested_sum = 0;
-    while (n < 20) {
-        n = n + 1;
-        
-        if (n > 15) {
-            break_count = break_count + 1;
-            break;        // 当n>15时跳出循环
-        }
-        
-        if (n % 3 == 0) {
-            continue;     // 跳过3的倍数
-        }
-        
-        nested_sum = nested_sum + n;
-    }
-    // nested_sum 应该是1+2+4+5+7+8+10+11+13+14 = 75
-    
-    // 测试5：复杂控制流 - break在嵌套if中
-    int p = 0;
-    int complex_sum = 0;
-    int loop_count = 0;
-    
-    while (p < 10) {
-        p = p + 1;
-        loop_count = loop_count + 1;
-        
-        if (p > 6) {
-            if (complex_sum > 20) {
-                break_count = break_count + 1;
-                break;    // 条件满足时提前退出
-            }
-        }
-        
-        complex_sum = complex_sum + p;
+    if (d > 3) {    // 条件总是真
+        e = 1;
+    } else {
+        e = 2;      // 死代码
     }
     
-    // 测试6：多个continue
-    int q = 0;
-    int multi_continue_sum = 0;
-    int skip_count = 0;
-    
-    while (q < 8) {
-        q = q + 1;
-        
-        if (q == 3) {
-            skip_count = skip_count + 1;
-            continue;     // 跳过3
-        }
-        
-        if (q == 6) {
-            skip_count = skip_count + 1;
-            continue;     // 跳过6
-        }
-        
-        multi_continue_sum = multi_continue_sum + q;
-    }
-    // multi_continue_sum 应该是 1+2+4+5+7+8 = 27
-    
-    // 测试7：无限循环 + break
-    int infinite_loop_result = 0;
-    int counter = 0;
-    
-    while (1) {           // 真正的无限循环
-        counter = counter + 1;
-        infinite_loop_result = infinite_loop_result + counter;
-        
-        if (counter >= 7) {
-            break;        // 必须跳出，否则无限循环
-        }
-    }
-    // infinite_loop_result 应该是 1+2+3+4+5+6+7 = 28
-    
-    // 计算最终结果
-    int final_result = basic_sum + break_sum + continue_sum + 
-                      nested_sum + complex_sum + multi_continue_sum + 
-                      infinite_loop_result;
-    
-    // 验证控制流计数
-    int control_flow_check = 0;
-    if (break_count == 2) {        // 第2和第4个测试中分别break一次
-        control_flow_check = control_flow_check + 1;
-    }
-    if (continue_count == 5) {     // 第3个测试中跳过5个偶数
-        control_flow_check = control_flow_check + 1;
-    }
-    if (skip_count == 2) {         // 第6个测试中跳过2个数字
-        control_flow_check = control_flow_check + 1;
-    }
-    if (loop_count == 7) {         // 第5个测试中循环7次
-        control_flow_check = control_flow_check + 1;
+    int f = 0;
+    while (f < 5) { // 循环
+        f = f + 1;
     }
     
-    // 最终返回值
-    return final_result + control_flow_check;
+    int unused = 100;  // 未使用变量
+    
+    return c + e + f;
 }
