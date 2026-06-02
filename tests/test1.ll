@@ -41,14 +41,14 @@ entry:
   %6 = icmp eq i32 %a110, 0
   %7 = zext i1 %6 to i32
   store i32 %7, i32* %not_a, align 4
-  store i32* %a, i32 20, align 8
+  store i32 20, i32* %a, align 4
   %a111 = load i32, i32* %a, align 4
   %8 = add i32 %a111, 5
-  store i32* %b, i32 %8, align 8
+  store i32 %8, i32* %b, align 4
   %c = alloca i32, align 4
   store i32 0, i32* %c, align 4
   %a112 = load i32, i32* %a, align 4
   %b113 = load i32, i32* %b, align 4
   %9 = add i32 %a112, %b113
-  store i32* %c, i32 %9, align 8
+  store i32 %9, i32* %c, align 4
 }
