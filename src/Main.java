@@ -22,7 +22,6 @@ public class Main {
         
         String sourcePath = args[0];
         String outputPath = args[1];
-        boolean enableOptimization = args.length > 2 && args[2].equals("--opt");
         
         // 1. 解析输入
         CharStream input = CharStreams.fromFileName(sourcePath);
@@ -41,7 +40,6 @@ public class Main {
         visitor.visit(tree);
         
         // 4. 如果启用优化，运行优化器
-        if (enableOptimization) {
             try {
                 // 获取LLVM4J Module的底层LLVMModuleRef
                 Field refField = module.getClass().getDeclaredField("ref");
@@ -56,7 +54,6 @@ public class Main {
                 System.err.println("优化失败: " + e.getMessage());
                 e.printStackTrace();
             }
-        }
         
         module.dump(Option.of(Paths.get(outputPath).toFile()));
     }
