@@ -36,11 +36,19 @@ entry:
   %a19 = load i32, i32* %a, align 4
   %5 = sub i32 0, %a19
   store i32 %5, i32* %neg, align 4
-  %not = alloca i32, align 4
+  %not_a = alloca i32, align 4
   %a110 = load i32, i32* %a, align 4
   %6 = icmp eq i32 %a110, 0
   %7 = zext i1 %6 to i32
-  store i32 %7, i32* %not, align 4
-  %sum1 = load i32, i32* %sum, align 4
-  ret i32 %sum1
+  store i32 %7, i32* %not_a, align 4
+  store i32* %a, i32 20, align 8
+  %a111 = load i32, i32* %a, align 4
+  %8 = add i32 %a111, 5
+  store i32* %b, i32 %8, align 8
+  %c = alloca i32, align 4
+  store i32 0, i32* %c, align 4
+  %a112 = load i32, i32* %a, align 4
+  %b113 = load i32, i32* %b, align 4
+  %9 = add i32 %a112, %b113
+  store i32* %c, i32 %9, align 8
 }

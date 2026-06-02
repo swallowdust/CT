@@ -87,7 +87,7 @@ public class LLVMVisitor extends SysYParserBaseVisitor<Value> {
         // 如果有初始值
         if (ctx.initVal() != null) {
             Value initValue = visit(ctx.initVal());
-            builder.buildStore(alloca, initValue);
+            builder.buildStore(initValue, alloca);
         }
         
         return alloca;
