@@ -1,8 +1,14 @@
-int f(int i) {
-    return i;
-}
-
 int main() {
-    int a = 1;
-    return f(a);
+    int a = 10;
+    int b = 3;
+    
+    int sum = a + b;      // 13
+    int diff = a - b;     // 7
+    int prod = a * b;     // 30
+    int quot = a / b;     // 3
+    int rem = a % b;      // 1
+    int neg = -a;         // -10
+    int not = !a;         // 0
+    
+    return sum;
 }
