@@ -196,8 +196,8 @@ public class LLVMVisitor extends SysYParserBaseVisitor<Value> {
     
     @Override
     public Value visitLval(SysYParser.LvalContext ctx) {
-        // 暂时简化处理，返回0
-        System.err.println("访问变量: " + ctx.IDENT().getText());
+        String varName = ctx.lVal().IDENT().getText();
+        System.err.println("访问变量: " + varName);
         return context.getInt32Type().getConstant(0, false);
     }
     
