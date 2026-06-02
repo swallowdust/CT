@@ -58,20 +58,6 @@ public class Main {
             }
         }
         
-        // 5. 使用dump方法将IR输出到文件
-        File outputFile = new File(outputPath);
-        
-        // 确保输出目录存在
-        outputFile.getParentFile().mkdirs();
-        
-        // 使用dump方法将模块输出到文件
-        // 根据测试代码，dump方法接受Option<File>参数
-        // 如果传入Some(file)，则输出到文件；传入None则输出到标准输出
-        Option<File> fileOption = new Some<File>(outputFile);
-        
-        // 调用dump方法
-        // 注意：dump方法返回Result<Unit, AssertionError>，我们需要检查结果
-        module.dump(fileOption);
-
+        module.dump(Option.of(Paths.get(outputPath).toFile()));
     }
 }
