@@ -109,9 +109,11 @@ public class LLVMVisitor extends SysYParserBaseVisitor<Value> {
         if (operator.equals("*")) {
             return builder.buildIntMul(left, right, WrapSemantics.Unspecified, Option.empty());
         } else if (operator.equals("/")) {
-            return builder.buildIntSDiv(left, right, Option.empty());
+            // 有符号除法，第三个参数exact设为false
+            return builder.buildSignedDiv(left, right, false, Option.empty());
         } else if (operator.equals("%")) {
-            return builder.buildIntSRem(left, right, Option.empty());
+            // 有符号取余
+            return builder.buildSignedRem(left, right, Option.empty());
         }
         return left;
     }
@@ -122,7 +124,9 @@ public class LLVMVisitor extends SysYParserBaseVisitor<Value> {
         String operator = ctx.unaryOp().getText();
         
         if (operator.equals("-")) {
-            return builder.buildIntNeg(child, Option.empty());
+            // 负数：0 - child
+            Value zero = context.getInt32Type().getConstant(0, false);
+            return builder.buildIntSub(zero, child, WrapSemantics.Unspecified, Option.empty());
         } else if (operator.equals("!")) {
             // 逻辑非: !a -> a == 0
             Value zero = context.getInt32Type().getConstant(0, false);
