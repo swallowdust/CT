@@ -8,7 +8,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Paths;
 
-public class SimpleMain {
+public class Main {
     public static void main(String[] args) throws IOException {
         if (args.length < 2) {
             System.err.println("用法: java SimpleMain <输入文件> <输出文件>");
