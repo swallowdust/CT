@@ -262,99 +262,107 @@ public class LLVMVisitor extends SysYParserBaseVisitor<Value> {
     
     @Override
     public Value visitIfStmt(SysYParser.IfStmtContext ctx) {
-        // 检查是否有当前函数
         if (currentFunction == null) {
             throw new RuntimeException("if语句不在函数内部");
         }
         
-        // 获取then分支
         SysYParser.StmtContext thenStmt = ctx.stmt(0);
         boolean hasElse = ctx.stmt().size() > 1;
         SysYParser.StmtContext elseStmt = hasElse ? ctx.stmt(1) : null;
         
-        // 创建基本块
         BasicBlock thenBlock = context.newBasicBlock("if.then");
         BasicBlock elseBlock = hasElse ? context.newBasicBlock("if.else") : null;
         BasicBlock mergeBlock = context.newBasicBlock("if.merge");
         
-        // 将基本块添加到当前函数
         currentFunction.addBasicBlock(thenBlock);
         if (hasElse) {
             currentFunction.addBasicBlock(elseBlock);
         }
         currentFunction.addBasicBlock(mergeBlock);
         
-        // 生成条件表达式
         Value condValue = visit(ctx.cond());
         
-        // 生成条件跳转
         if (hasElse) {
             builder.buildConditionalBranch(condValue, thenBlock, elseBlock);
         } else {
             builder.buildConditionalBranch(condValue, thenBlock, mergeBlock);
         }
         
-        // 生成then块
         builder.positionAfter(thenBlock);
         visit(thenStmt);
         builder.buildBranch(mergeBlock);
         
-        // 生成else块（如果有）
         if (hasElse) {
             builder.positionAfter(elseBlock);
             visit(elseStmt);
             builder.buildBranch(mergeBlock);
         }
         
-        // 跳转到合并块
         builder.positionAfter(mergeBlock);
-        
         return null;
     }
     
     @Override
     public Value visitWhileStmt(SysYParser.WhileStmtContext ctx) {
-        // 检查是否有当前函数
         if (currentFunction == null) {
             throw new RuntimeException("while语句不在函数内部");
         }
         
-        // 创建基本块
         BasicBlock condBlock = context.newBasicBlock("while.cond");
         BasicBlock bodyBlock = context.newBasicBlock("while.body");
         BasicBlock mergeBlock = context.newBasicBlock("while.merge");
         
-        // 将基本块添加到当前函数
         currentFunction.addBasicBlock(condBlock);
         currentFunction.addBasicBlock(bodyBlock);
         currentFunction.addBasicBlock(mergeBlock);
         
-        // 保存循环信息，用于break和continue
         loopStack.push(new LoopInfo(condBlock, mergeBlock));
         
-        // 跳转到条件块
         builder.buildBranch(condBlock);
         
-        // 生成条件块
         builder.positionAfter(condBlock);
         Value condValue = visit(ctx.cond());
-        // 将整数条件转换为布尔值
-        Value zero = context.getInt32Type().getConstant(0, false);
-        Value boolCond = builder.buildIntCompare(IntPredicate.NotEqual, condValue, zero, Option.empty());
-        builder.buildConditionalBranch(boolCond, bodyBlock, mergeBlock);
+        builder.buildConditionalBranch(condValue, bodyBlock, mergeBlock);
         
-        // 生成循环体
         builder.positionAfter(bodyBlock);
         visit(ctx.stmt());
-        builder.buildBranch(condBlock);  // 循环回到条件判断
+        builder.buildBranch(condBlock);
         
-        // 跳转到合并块
         builder.positionAfter(mergeBlock);
         
-        // 弹出循环信息
         loopStack.pop();
-        
         return null;
+    }
+    
+    @Override
+    public Value visitBreakStmt(SysYParser.BreakStmtContext ctx) {
+        if (loopStack.isEmpty()) {
+            throw new RuntimeException("break语句不在循环内");
+        }
+        builder.buildBranch(loopStack.peek().mergeBlock);
+        return null;
+    }
+    
+    @Override
+    public Value visitContinueStmt(SysYParser.ContinueStmtContext ctx) {
+        if (loopStack.isEmpty()) {
+            throw new RuntimeException("continue语句不在循环内");
+        }
+        builder.buildBranch(loopStack.peek().condBlock);
+        return null;
+    }
+    
+    @Override
+    public Value visitReturnStmt(SysYParser.ReturnStmtContext ctx) {
+        hasReturnStatement = true;
+        if (ctx.exp() != null) {
+            Value retValue = visit(ctx.exp());
+            builder.buildReturn(Option.of(retValue));
+            return retValue;
+        } else {
+            builder.buildReturn(Option.empty());
+            return null;
+        }
     }
     
     private Stack<LoopInfo> loopStack = new Stack<>();
@@ -369,65 +377,69 @@ public class LLVMVisitor extends SysYParserBaseVisitor<Value> {
         }
     }
 
-    @Override
-    public Value visitBreakStmt(SysYParser.BreakStmtContext ctx) {
-        if (loopStack.isEmpty()) {
-            throw new RuntimeException("break语句不在循环内");
-        }
-        builder.buildBranch(loopStack.peek().mergeBlock);
-        return null;
-    }
-
-    @Override
-    public Value visitContinueStmt(SysYParser.ContinueStmtContext ctx) {
-        if (loopStack.isEmpty()) {
-            throw new RuntimeException("continue语句不在循环内");
-        }
-        builder.buildBranch(loopStack.peek().condBlock);
-        return null;
-    }
     
-        @Override
-    public Value visitRelExp(SysYParser.RelExpContext ctx) {
-        Value left = visit(ctx.exp(0));
-        Value right = visit(ctx.exp(1));
+    @Override
+    public Value visitLtGtLeGe(SysYParser.LtGtLeGeContext ctx) {
+        Value left = visit(ctx.cond(0));
+        Value right = visit(ctx.cond(1));
         String operator = ctx.getChild(1).getText();
         
-        IntPredicate predicate = null;
         switch (operator) {
-            case "<": predicate = IntPredicate.SLT; break;   // 有符号小于
-            case ">": predicate = IntPredicate.SGT; break;   // 有符号大于
-            case "<=": predicate = IntPredicate.SLE; break;  // 有符号小于等于
-            case ">=": predicate = IntPredicate.SGE; break;  // 有符号大于等于
-        }
-        
-        if (predicate != null) {
-            return builder.buildIntCompare(predicate, left, right, Option.empty());
+            case "<": 
+                return builder.buildIntCompare(IntPredicate.SignedLessThan, left, right, Option.empty());
+            case ">": 
+                return builder.buildIntCompare(IntPredicate.SignedGreaterThan, left, right, Option.empty());
+            case "<=": 
+                return builder.buildIntCompare(IntPredicate.SignedLessEqual, left, right, Option.empty());
+            case ">=": 
+                return builder.buildIntCompare(IntPredicate.SignedGreaterEqual, left, right, Option.empty());
         }
         
         throw new RuntimeException("未知的关系运算符: " + operator);
     }
-
     // 处理相等性表达式：x == y, x != y
-    @Override
-    public Value visitEqExp(SysYParser.EqExpContext ctx) {
-        Value left = visit(ctx.exp(0));
-        Value right = visit(ctx.exp(1));
+    public Value visitEqNeq(SysYParser.EqNeqContext ctx) {
+        Value left = visit(ctx.cond(0));
+        Value right = visit(ctx.cond(1));
         String operator = ctx.getChild(1).getText();
         
-        IntPredicate predicate = null;
-        switch (operator) {
-            case "==": predicate = IntPredicate.Equal; break;      // 等于
-            case "!=": predicate = IntPredicate.NotEqual; break;   // 不等于
-        }
-        
-        if (predicate != null) {
-            return builder.buildIntCompare(predicate, left, right, Option.empty());
+        if (operator.equals("==")) {
+            return builder.buildIntCompare(IntPredicate.Equal, left, right, Option.empty());
+        } else if (operator.equals("!=")) {
+            return builder.buildIntCompare(IntPredicate.NotEqual, left, right, Option.empty());
         }
         
         throw new RuntimeException("未知的相等运算符: " + operator);
     }
 
+    // 处理逻辑与：&&
+    @Override
+    public Value visitAnd(SysYParser.AndContext ctx) {
+        Value left = visit(ctx.cond(0));
+        Value right = visit(ctx.cond(1));
+        
+        // 转换为布尔值
+        Value zero = context.getInt32Type().getConstant(0, false);
+        Value leftBool = builder.buildIntCompare(IntPredicate.NotEqual, left, zero, Option.empty());
+        Value rightBool = builder.buildIntCompare(IntPredicate.NotEqual, right, zero, Option.empty());
+        
+        return builder.buildLogicalAnd(leftBool, rightBool, Option.empty());
+    }
+    
+    // 处理逻辑或：||
+    @Override
+    public Value visitOr(SysYParser.OrContext ctx) {
+        Value left = visit(ctx.cond(0));
+        Value right = visit(ctx.cond(1));
+        
+        // 转换为布尔值
+        Value zero = context.getInt32Type().getConstant(0, false);
+        Value leftBool = builder.buildIntCompare(IntPredicate.NotEqual, left, zero, Option.empty());
+        Value rightBool = builder.buildIntCompare(IntPredicate.NotEqual, right, zero, Option.empty());
+        
+        return builder.buildLogicalOr(leftBool, rightBool, Option.empty());
+    }
+    
     // 处理括号中的条件表达式
     @Override
     public Value visitParenCond(SysYParser.ParenCondContext ctx) {
