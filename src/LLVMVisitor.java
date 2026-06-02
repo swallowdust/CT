@@ -428,7 +428,9 @@ public class LLVMVisitor extends SysYParserBaseVisitor<Value> {
         return builder.buildLogicalOr(leftBool, rightBool, Option.empty());
     }
 
-    public Value visitParenCond(SysYParser.ParenCondContext ctx) {
-        return visit(ctx.cond());
+    @Override
+    public Value visitCondExp(SysYParser.CondExpContext ctx) {
+        // CondExpContext 包含一个 exp() 方法
+        return visit(ctx.exp());
     }
 }
