@@ -56,7 +56,7 @@ run-opt: compile
 
 # 普通运行
 run: compile
-	$(JAVA) -cp "./classes:$(ANTLR_JAR)" Main $(FILEPATH) $(OUTPUT_PATH)
+	$(JAVA) -cp "./classes:$(JARS)" Main $(FILEPATH) $(OUTPUT_PATH)
 
 # 生成antlr文件
 antlr: $(LFILE) $(PFILE) 
