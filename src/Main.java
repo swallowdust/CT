@@ -58,13 +58,45 @@ public class Main {
             }
         }
         
-        // 5. 输出优化后的LLVM IR
-        String irCode = module.toString();
-        Files.write(Paths.get(outputPath), irCode.getBytes());
+        // 5. 使用dump方法将IR输出到文件
+        File outputFile = new File(outputPath);
         
-        // 6. 输出到控制台
+        // 确保输出目录存在
+        outputFile.getParentFile().mkdirs();
+        
+        // 使用dump方法将模块输出到文件
+        // 根据测试代码，dump方法接受Option<File>参数
+        // 如果传入Some(file)，则输出到文件；传入None则输出到标准输出
+        Option<File> fileOption = new Some<File>(outputFile);
+        
+        // 调用dump方法
+        // 注意：dump方法返回Result<Unit, AssertionError>，我们需要检查结果
+        var result = module.dump(fileOption);
+        
+        // 检查是否成功
+        if (result.isErr()) {
+            System.err.println("输出IR到文件失败: " + outputPath);
+            // 如果dump失败，回退到getAsString方法
+            String irCode = module.getAsString();
+            Files.write(Paths.get(outputPath), irCode.getBytes());
+            System.err.println("已回退到getAsString方法");
+        } else {
+            System.err.println("IR已成功输出到: " + outputPath);
+        }
+        
+        // 6. 输出到控制台（可选）
         System.out.println("=== 生成的LLVM IR ===");
-        System.out.println(irCode);
+        // 使用getAsString获取IR内容显示到控制台
+        String irContent = module.getAsString();
+        System.out.println(irContent);
         System.out.println("LLVM IR已生成到: " + outputPath);
+        
+        // 7. 验证输出文件是否存在
+        if (outputFile.exists()) {
+            long fileSize = outputFile.length();
+            System.err.println("输出文件大小: " + fileSize + " 字节");
+        } else {
+            System.err.println("警告: 输出文件可能未创建");
+        }
     }
 }
