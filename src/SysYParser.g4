@@ -4,181 +4,86 @@ options {
     tokenVocab = SysYLexer;
 }
 
-@header {
-import org.antlr.v4.runtime.tree.*;
-}
+program : compUnit ;
 
-/* 编译单元 */
-compUnit
-    : (decl | funcDef)* EOF
+compUnit : (funcDef | decl)+ EOF ;
+
+decl : constDecl | varDecl ;
+
+constDecl : CONST bType constDef (COMMA constDef)* SEMICOLON ;
+
+bType : INT;
+
+constDef : IDENT (L_BRACKT constExp R_BRACKT)* ASSIGN constInitVal ;
+
+constInitVal : constExp
+             | L_BRACE (constInitVal (COMMA constInitVal)*)? R_BRACE
+             ;
+
+varDecl : bType varDef (COMMA varDef)* SEMICOLON ;
+
+varDef : IDENT (L_BRACKT constExp R_BRACKT)*
+       | IDENT (L_BRACKT constExp R_BRACKT)* ASSIGN initVal
+       ;
+
+initVal : exp
+        | L_BRACE (initVal (COMMA initVal)* )? R_BRACE
+        ;
+
+funcDef : funcType IDENT L_PAREN (funcFParams)? R_PAREN block ;
+
+funcType : VOID | INT ;
+
+funcFParams : funcFParam (COMMA funcFParam)* ;
+
+funcFParam : bType IDENT (L_BRACKT R_BRACKT (L_BRACKT exp R_BRACKT)* )? ;
+
+block : L_BRACE (blockItem)* R_BRACE ;
+
+blockItem : decl | stmt ;
+
+stmt : lVal ASSIGN exp SEMICOLON # AssignStmt
+     | exp? SEMICOLON # ExpStmt
+     | block # BlockStmt
+     | IF L_PAREN cond R_PAREN stmt (ELSE stmt)? # IfStmt
+     | WHILE L_PAREN cond R_PAREN stmt # WhileStmt
+     | BREAK SEMICOLON # BreakStmt
+     | CONTINUE SEMICOLON # ContinueStmt
+     | RETURN exp? SEMICOLON # ReturnStmt
+     ;
+
+exp : L_PAREN exp R_PAREN # ParenExp
+    | lVal # Lval
+    | number # Num
+    | IDENT L_PAREN funcRParams? R_PAREN # FunctionCall
+    | unaryOp exp # PlusMinusNot
+    | exp (MUL | DIV | MOD) exp # MulDivMod
+    | exp (PLUS | MINUS) exp # AddSub
     ;
 
-/* 声明 */
-decl
-    : constDecl
-    | varDecl
-    ;
+cond : exp # CondExp
+     | cond (LT | GT | LE | GE) cond # LtGtLeGe
+     | cond (EQ | NEQ) cond # EqNeq
+     | cond AND cond # And
+     | cond OR cond # Or
+     ;
 
-/* 常量声明 */
-constDecl
-    : CONST bType constDef (COMMA constDef)* SEMICOLON
-    ;
+lVal : IDENT (L_BRACKT exp R_BRACKT)* ;
 
-/* 基本类型 */
-bType
-    : INT
-    ;
+number : INTEGR_CONST ;
 
-/* 常量定义 */
-constDef
-    : IDENT (L_BRACKET constExp R_BRACKET)* ASSIGN constInitVal
-    ;
+unaryOp : PLUS
+        | MINUS
+        | NOT
+        ;
 
-/* 常量初值 */
-constInitVal
-    : constExp
-    | L_BRACE (constInitVal (COMMA constInitVal)*)? R_BRACE
-    ;
+funcRParams : param (COMMA param)* ;
 
-/* 变量声明 */
-varDecl
-    : bType varDef (COMMA varDef)* SEMICOLON
-    ;
+param : exp ;
 
-/* 变量定义 */
-varDef
-    : IDENT (L_BRACKET constExp R_BRACKET)*                          # varDefNoInit
-    | IDENT (L_BRACKET constExp R_BRACKET)* ASSIGN initVal          # varDefInit
-    ;
+constExp : exp ;
 
-/* 变量初值 */
-initVal
-    : exp
-    | L_BRACE (initVal (COMMA initVal)*)? R_BRACE
-    ;
 
-/* 函数定义 */
-funcDef
-    : funcType IDENT L_PAREN funcFParams? R_PAREN block
-    ;
 
-/* 函数类型 */
-funcType
-    : VOID
-    | INT
-    ;
 
-/* 函数形参表 */
-funcFParams
-    : funcFParam (COMMA funcFParam)*
-    ;
 
-/* 函数形参 */
-funcFParam
-    : bType IDENT (L_BRACKET R_BRACKET (L_BRACKET exp R_BRACKET)*)?
-    ;
-
-/* 语句块 */
-block
-    : L_BRACE blockItem* R_BRACE
-    ;
-
-/* 语句块项 */
-blockItem
-    : decl
-    | stmt
-    ;
-
-/* 语句 */
-stmt
-    : lVal ASSIGN exp SEMICOLON                                   # assignStmt
-    | (exp)? SEMICOLON                                            # expStmt
-    | block                                                       # blockStmt
-    | IF L_PAREN cond R_PAREN stmt (ELSE stmt)?                   # ifStmt
-    | WHILE L_PAREN cond R_PAREN stmt                             # whileStmt
-    | BREAK SEMICOLON                                             # breakStmt
-    | CONTINUE SEMICOLON                                          # continueStmt
-    | RETURN (exp)? SEMICOLON                                     # returnStmt
-    ;
-
-/* 表达式 */
-exp
-    : addExp
-    ;
-
-/* 条件表达式 */
-cond
-    : lOrExp
-    ;
-
-/* 左值表达式 */
-lVal
-    : IDENT (L_BRACKET exp R_BRACKET)*
-    ;
-
-/* 基本表达式 */
-primaryExp
-    : L_PAREN exp R_PAREN
-    | lVal
-    | INT_CONST
-    ;
-
-/* 一元表达式 */
-unaryExp
-    : primaryExp                                                  # primaryExpr
-    | IDENT L_PAREN funcRParams? R_PAREN                          # funcCall
-    | unaryOp unaryExp                                            # unaryExpr
-    ;
-
-/* 单目运算符 */
-unaryOp
-    : PLUS
-    | MINUS
-    | NOT
-    ;
-
-/* 函数实参表 */
-funcRParams
-    : exp (COMMA exp)*
-    ;
-
-/* 乘除模表达式 */
-mulExp
-    : unaryExp                                                    # unaryToMul
-    | mulExp (MUL | DIV | MOD) unaryExp                           # mulExpr
-    ;
-
-/* 加减表达式 */
-addExp
-    : mulExp                                                      # mulToAdd
-    | addExp (PLUS | MINUS) mulExp                                # addExpr
-    ;
-
-/* 关系表达式 */
-relExp
-    : addExp                                                      # addToRel
-    | relExp (LT | GT | LE | GE) addExp                           # relExpr
-    ;
-
-/* 相等性表达式 */
-eqExp
-    : relExp                                                      # relToEq
-    | eqExp (EQ | NEQ) relExp                                     # eqExpr
-    ;
-
-/* 逻辑与表达式 */
-lAndExp
-    : eqExp                                                       # eqToLAnd
-    | lAndExp AND eqExp                                           # lAndExpr
-    ;
-
-/* 逻辑或表达式 */
-lOrExp
-    : lAndExp                                                     # lAndToLOr
-    | lOrExp OR lAndExp                                           # lOrExpr
-    ;
-
-/* 常量表达式 */
-constExp
-    : addExp
-    ;

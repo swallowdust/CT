@@ -1,52 +1,51 @@
-import org.antlr.v4.runtime.*;
-import org.antlr.v4.runtime.tree.*;
-import org.llvm4j.llvm4j.*;
+import org.antlr.v4.runtime.CharStream;
+import org.antlr.v4.runtime.CharStreams;
+import org.antlr.v4.runtime.CommonTokenStream;
+import org.antlr.v4.runtime.tree.ParseTree;
+import org.llvm4j.llvm4j.Context;
+import org.llvm4j.llvm4j.Module;
+import org.llvm4j.llvm4j.IRBuilder;
 import org.llvm4j.optional.Option;
-import java.io.*;
+
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Paths;
 
 public class Main {
-    public static void main(String[] args) {
-        if (args.length < 2) {
-            System.err.println("Usage: java Main <source_file> <output_file>");
+    
+    public static void main(String[] args) throws IOException {
+        if (args.length < 1) {
+            System.err.println("输入文件路径是必需的");
             return;
         }
         
-        String sourceFile = args[0];
-        String outputFile = args[1];
+        String sourcePath = args[0];
+        String outputPath = args[1];
         
-        try {
-            // 读取源文件
-            CharStream input = CharStreams.fromFileName(sourceFile);
-            
-            // 创建词法分析器
-            SysYLexer lexer = new SysYLexer(input);
-            CommonTokenStream tokens = new CommonTokenStream(lexer);
-            
-            // 创建语法分析器
-            SysYParser parser = new SysYParser(tokens);
-            
-            // 开始解析
-            ParseTree tree = parser.compUnit();
-            
-            // 创建LLVM上下文和模块
-            Context context = new Context();
-            Module module = context.newModule("module");
-            
-            // 创建Visitor
-            MyVisitor visitor = new MyVisitor(context, module, new File(outputFile));
-            
-            // 遍历语法树生成IR
-            visitor.visit(tree);
-            
-            // 输出IR到文件
-            module.dump(Option.of(new File(outputFile)));
-            
-            System.out.println("LLVM IR generated successfully: " + outputFile);
-            
-        } catch (Exception e) {
-            System.err.println("Error: " + e.getMessage());
-            e.printStackTrace();
-            System.exit(1);
-        }
+        // 读取源代码
+        CharStream input = CharStreams.fromFileName(sourcePath);
+        SysYLexer lexer = new SysYLexer(input);
+        CommonTokenStream tokens = new CommonTokenStream(lexer);
+        SysYParser parser = new SysYParser(tokens);
+        ParseTree tree = parser.program();
+        
+        // 创建 LLVM 上下文和模块
+        Context context = new Context();
+        Module module = context.newModule("sysy_module");
+        IRBuilder builder = context.newIRBuilder();
+        
+        // 创建访问者并遍历语法树
+        LLVMVisitor4j visitor = new LLVMVisitor4j(context, module, builder);
+        visitor.visit(tree);
+        
+        // 运行优化
+        Optimizer optimizer = new Optimizer();
+        optimizer.run(module);
+        
+        // 输出优化后的模块
+        String irCode = module.toString();
+        Files.write(Paths.get(outputPath), irCode.getBytes());
+        
+        System.out.println("优化完成，结果已保存到: " + outputPath);
     }
 }
