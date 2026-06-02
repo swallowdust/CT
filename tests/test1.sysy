@@ -5,8 +5,7 @@ int main() {
     int z = 0;
     
     if (x < y) {
-        if (x > 0) {
-            z = 2;
+        z = 2;
     } else {
         z = 3;
     }

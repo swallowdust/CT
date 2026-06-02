@@ -10,7 +10,8 @@ public class LLVMVisitor extends SysYParserBaseVisitor<Value> {
     private final Module module;
     private final IRBuilder builder;
     private final Map<String, Value> symbolTable = new HashMap<>();  // 符号表
-    private final Map<String, Value> variables = new HashMap<>();    // 添加这一行：变量存储映射
+    private final Map<String, Value> variables = new HashMap<>();    // 变量存储映射
+    private Function currentFunction;
     
     public LLVMVisitor(Context context, Module module, IRBuilder builder) {
         this.context = context;
@@ -40,14 +41,19 @@ public class LLVMVisitor extends SysYParserBaseVisitor<Value> {
         FunctionType funcType = context.getFunctionType(returnType, paramTypes, isVariadic);
         
         Function function = module.addFunction(funcName, funcType);
+        currentFunction = function;  // 设置当前函数
         
         BasicBlock entryBlock = context.newBasicBlock("entry");
         function.addBasicBlock(entryBlock);
         
         builder.positionAfter(entryBlock);
         
+        // 清除之前函数的局部变量
+        variables.clear();
+        
         visitBlock(ctx.block());
         
+        currentFunction = null;  // 清理当前函数引用
         return function;
     }
     
@@ -256,10 +262,13 @@ public class LLVMVisitor extends SysYParserBaseVisitor<Value> {
     
     @Override
     public Value visitIfStmt(SysYParser.IfStmtContext ctx) {
+        // 检查是否有当前函数
+        if (currentFunction == null) {
+            throw new RuntimeException("if语句不在函数内部");
+        }
+        
         // 获取then分支
         SysYParser.StmtContext thenStmt = ctx.stmt(0);
-        
-        // 检查是否有else分支
         boolean hasElse = ctx.stmt().size() > 1;
         SysYParser.StmtContext elseStmt = hasElse ? ctx.stmt(1) : null;
         
@@ -268,14 +277,26 @@ public class LLVMVisitor extends SysYParserBaseVisitor<Value> {
         BasicBlock elseBlock = hasElse ? context.newBasicBlock("if.else") : null;
         BasicBlock mergeBlock = context.newBasicBlock("if.merge");
         
+        // 将基本块添加到当前函数
+        currentFunction.addBasicBlock(thenBlock);
+        if (hasElse) {
+            currentFunction.addBasicBlock(elseBlock);
+        }
+        currentFunction.addBasicBlock(mergeBlock);
+        
         // 生成条件表达式
         Value condValue = visit(ctx.cond());
         
+        // LLVM需要i1类型的条件值，但SysY的条件表达式返回i32
+        // 需要将整数条件转换为布尔值
+        Value zero = context.getInt32Type().getConstant(0, false);
+        Value boolCond = builder.buildIntCompare(IntPredicate.NE, condValue, zero, Option.empty());
+        
         // 生成条件跳转
         if (hasElse) {
-            builder.buildConditionalBranch(condValue, thenBlock, elseBlock);
+            builder.buildConditionalBranch(boolCond, thenBlock, elseBlock);
         } else {
-            builder.buildConditionalBranch(condValue, thenBlock, mergeBlock);
+            builder.buildConditionalBranch(boolCond, thenBlock, mergeBlock);
         }
         
         // 生成then块
@@ -298,10 +319,20 @@ public class LLVMVisitor extends SysYParserBaseVisitor<Value> {
     
     @Override
     public Value visitWhileStmt(SysYParser.WhileStmtContext ctx) {
+        // 检查是否有当前函数
+        if (currentFunction == null) {
+            throw new RuntimeException("while语句不在函数内部");
+        }
+        
         // 创建基本块
         BasicBlock condBlock = context.newBasicBlock("while.cond");
         BasicBlock bodyBlock = context.newBasicBlock("while.body");
         BasicBlock mergeBlock = context.newBasicBlock("while.merge");
+        
+        // 将基本块添加到当前函数
+        currentFunction.addBasicBlock(condBlock);
+        currentFunction.addBasicBlock(bodyBlock);
+        currentFunction.addBasicBlock(mergeBlock);
         
         // 保存循环信息，用于break和continue
         loopStack.push(new LoopInfo(condBlock, mergeBlock));
@@ -312,7 +343,10 @@ public class LLVMVisitor extends SysYParserBaseVisitor<Value> {
         // 生成条件块
         builder.positionAfter(condBlock);
         Value condValue = visit(ctx.cond());
-        builder.buildConditionalBranch(condValue, bodyBlock, mergeBlock);
+        // 将整数条件转换为布尔值
+        Value zero = context.getInt32Type().getConstant(0, false);
+        Value boolCond = builder.buildIntCompare(IntPredicate.NE, condValue, zero, Option.empty());
+        builder.buildConditionalBranch(boolCond, bodyBlock, mergeBlock);
         
         // 生成循环体
         builder.positionAfter(bodyBlock);
