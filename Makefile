@@ -19,8 +19,8 @@ LLVM_PLATFORM_SPECIFIC_JAR = /usr/local/lib/llvm-13.0.1-1.5.7-linux-x86_64.jar
 
 JAVAC = javac -g -Xlint:unchecked
 JAVA = java
-FILEPATH = /home/ubuntu/BY_LAB/Lab/tests/test1.sysy
-OUTPUT_PATH = /home/ubuntu/BY_LAB/Lab/tests/test1.ll
+FILEPATH = ./tests/test1.sysy
+OUTPUT_PATH = ./tests/test1.ll
 
 # 自动查找文件
 PFILE = $(shell find . -name "SysYParser.g4")
