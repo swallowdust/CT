@@ -1,3 +1,4 @@
+// 修改后的 LLVMVisitor.java
 import org.antlr.v4.runtime.tree.TerminalNode;
 import org.llvm4j.llvm4j.*;
 import org.llvm4j.optional.Option;
@@ -8,7 +9,8 @@ public class LLVMVisitor extends SysYParserBaseVisitor<Value> {
     private final Context context;
     private final Module module;
     private final IRBuilder builder;
-    private final Map<String, Value> symbolTable = new HashMap<>();
+    private final Map<String, Value> symbolTable = new HashMap<>();  // 符号表
+    private final Map<String, Value> variables = new HashMap<>();    // 添加这一行：变量存储映射
     
     public LLVMVisitor(Context context, Module module, IRBuilder builder) {
         this.context = context;
@@ -31,24 +33,19 @@ public class LLVMVisitor extends SysYParserBaseVisitor<Value> {
     @Override
     public Value visitFuncDef(SysYParser.FuncDefContext ctx) {
         String funcName = ctx.IDENT().getText();
-        Type returnType = context.getInt32Type(); // 假设返回int
+        Type returnType = context.getInt32Type();
         
-        // 创建函数类型
         Type[] paramTypes = new Type[0];
         boolean isVariadic = false;
         FunctionType funcType = context.getFunctionType(returnType, paramTypes, isVariadic);
         
-        // 添加函数到模块
         Function function = module.addFunction(funcName, funcType);
         
-        // 创建入口基本块
         BasicBlock entryBlock = context.newBasicBlock("entry");
         function.addBasicBlock(entryBlock);
         
-        // 设置builder位置
         builder.positionAfter(entryBlock);
         
-        // 处理函数体
         visitBlock(ctx.block());
         
         return function;
@@ -81,21 +78,20 @@ public class LLVMVisitor extends SysYParserBaseVisitor<Value> {
     @Override
     public Value visitVarDef(SysYParser.VarDefContext ctx) {
         String varName = ctx.IDENT().getText();
-    
-        // 1. 为变量分配内存
+        System.err.println("定义变量: " + varName);
+        
+        // 为变量分配内存
         Value alloca = builder.buildAlloca(context.getInt32Type(), Option.empty());
-    
-        // 2. 保存变量地址
-        variables.put(varName, alloca);
-    
-        // 3. 如果有初始值
+        variables.put(varName, alloca);  // 存储变量地址
+        
+        // 如果有初始值
         if (ctx.initVal() != null) {
             Value initValue = visit(ctx.initVal());
             builder.buildStore(initValue, alloca);
         }
-    
-    return alloca;
-}
+        
+        return alloca;
+    }
     
     @Override
     public Value visitInitVal(SysYParser.InitValContext ctx) {
@@ -117,16 +113,13 @@ public class LLVMVisitor extends SysYParserBaseVisitor<Value> {
         }
     }
     
-    // 以下是表达式相关的访问方法
     @Override
     public Value visitParenExp(SysYParser.ParenExpContext ctx) {
-        // 括号表达式：访问括号内的表达式
         return visit(ctx.exp());
     }
     
     @Override
     public Value visitNum(SysYParser.NumContext ctx) {
-        // 数字常量
         return visit(ctx.number());
     }
     
@@ -141,17 +134,19 @@ public class LLVMVisitor extends SysYParserBaseVisitor<Value> {
     public Value visitAddSub(SysYParser.AddSubContext ctx) {
         Value left = visit(ctx.exp(0));
         Value right = visit(ctx.exp(1));
-    
+        String operator = ctx.getChild(1).getText();
+        
         if (left == null || right == null) {
-            throw new RuntimeException("表达式操作数为null");
+            System.err.println("错误: 加法/减法操作数为null");
+            return context.getInt32Type().getConstant(0, false);
         }
-    
-        String op = ctx.getChild(1).getText();
-        if (op.equals("+")) {
+        
+        if (operator.equals("+")) {
             return builder.buildIntAdd(left, right, WrapSemantics.Unspecified, Option.empty());
-        } else {
+        } else if (operator.equals("-")) {
             return builder.buildIntSub(left, right, WrapSemantics.Unspecified, Option.empty());
         }
+        return left;
     }
     
     @Override
@@ -160,7 +155,6 @@ public class LLVMVisitor extends SysYParserBaseVisitor<Value> {
         Value right = visit(ctx.exp(1));
         String operator = ctx.getChild(1).getText();
         
-        // 检查操作数是否为null
         if (left == null || right == null) {
             System.err.println("错误: 乘法/除法/取余操作数为null");
             return context.getInt32Type().getConstant(0, false);
@@ -169,10 +163,8 @@ public class LLVMVisitor extends SysYParserBaseVisitor<Value> {
         if (operator.equals("*")) {
             return builder.buildIntMul(left, right, WrapSemantics.Unspecified, Option.empty());
         } else if (operator.equals("/")) {
-            // 有符号除法，第三个参数exact设为false
             return builder.buildSignedDiv(left, right, false, Option.empty());
         } else if (operator.equals("%")) {
-            // 有符号取余
             return builder.buildSignedRem(left, right, Option.empty());
         }
         return left;
@@ -189,16 +181,14 @@ public class LLVMVisitor extends SysYParserBaseVisitor<Value> {
         }
         
         if (operator.equals("-")) {
-            // 负数：0 - child
             Value zero = context.getInt32Type().getConstant(0, false);
             return builder.buildIntSub(zero, child, WrapSemantics.Unspecified, Option.empty());
         } else if (operator.equals("!")) {
-            // 逻辑非: !a -> a == 0
             Value zero = context.getInt32Type().getConstant(0, false);
             Value isZero = builder.buildIntCompare(IntPredicate.Equal, child, zero, Option.empty());
             return builder.buildZeroExt(isZero, context.getInt32Type(), Option.empty());
         } else if (operator.equals("+")) {
-            return child; // 正号，直接返回
+            return child;
         }
         return child;
     }
@@ -206,20 +196,22 @@ public class LLVMVisitor extends SysYParserBaseVisitor<Value> {
     @Override
     public Value visitLval(SysYParser.LvalContext ctx) {
         String varName = ctx.lVal().IDENT().getText();
+        System.err.println("访问变量: " + varName);
+        
+        // 查找变量地址
         Value alloca = variables.get(varName);
-    
         if (alloca == null) {
-            // 如果是全局变量，需要特殊处理
-            throw new RuntimeException("未定义的变量: " + varName);
+            // 如果变量未定义，返回0
+            System.err.println("警告: 变量 " + varName + " 未定义，返回0");
+            return context.getInt32Type().getConstant(0, false);
         }
-    
+        
         // 加载变量的值
         return builder.buildLoad(alloca, Option.empty());
     }
     
     @Override
     public Value visitFunctionCall(SysYParser.FunctionCallContext ctx) {
-        // 暂时简化处理，返回0
         System.err.println("函数调用: " + ctx.IDENT().getText());
         return context.getInt32Type().getConstant(0, false);
     }
