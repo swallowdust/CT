@@ -23,4 +23,6 @@ if.else:                                          ; preds = %entry
   br label %if.merge
 
 if.merge:                                         ; preds = %if.else, %if.then
+  %z1 = load i32, i32* %z, align 4
+  ret i32 %z1
 }
