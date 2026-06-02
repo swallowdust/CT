@@ -25,11 +25,24 @@ OUTPUT_PATH = /home/ubuntu/BY_LAB/Lab/tests/test1.ll
 # 自动查找文件
 PFILE = $(shell find . -name "SysYParser.g4")
 LFILE = $(shell find . -name "SysYLexer.g4")
-JAVAFILE = $(shell find . -name "*.java" ! -path "./classes/*")
+# 只查找src目录下的Java文件，排除antlr生成的临时目录
+JAVAFILE = $(shell find src -name "*.java" ! -path "src/.antlr/*" ! -path "src/src/*")
 ANTLRPATH = $(shell find /usr/local/lib -name "antlr-*-complete.jar")
 
 # 所有jar包
-JARS := $(ANTLR_JAR):$(LLVM4J_JAR):$(LLVM_JAR):$(LLVM_PLATFORM_JAR):$(JAVACPP_JAR):$(KOTLIN_JAR):$(JAVACPP_PLATFORM_JAR):$(LLVM_PLATFORM_SPECIFIC_JAR)
+JARS = $(ANTLR_JAR):$(LLVM4J_JAR):$(LLVM_JAR):$(LLVM_PLATFORM_JAR):$(JAVACPP_JAR):$(KOTLIN_JAR):$(JAVACPP_PLATFORM_JAR):$(LLVM_PLATFORM_SPECIFIC_JAR)
+
+# 检查jar包是否存在
+check-jars:
+	@echo "检查依赖jar包:"
+	@test -f $(ANTLR_JAR) && echo "✓ $(ANTLR_JAR)" || echo "✗ 缺失: $(ANTLR_JAR)"
+	@test -f $(LLVM4J_JAR) && echo "✓ $(LLVM4J_JAR)" || echo "✗ 缺失: $(LLVM4J_JAR)"
+	@test -f $(LLVM_JAR) && echo "✓ $(LLVM_JAR)" || echo "✗ 缺失: $(LLVM_JAR)"
+	@test -f $(LLVM_PLATFORM_JAR) && echo "✓ $(LLVM_PLATFORM_JAR)" || echo "✗ 缺失: $(LLVM_PLATFORM_JAR)"
+	@test -f $(JAVACPP_JAR) && echo "✓ $(JAVACPP_JAR)" || echo "✗ 缺失: $(JAVACPP_JAR)"
+	@test -f $(KOTLIN_JAR) && echo "✓ $(KOTLIN_JAR)" || echo "✗ 缺失: $(KOTLIN_JAR)"
+	@test -f $(JAVACPP_PLATFORM_JAR) && echo "✓ $(JAVACPP_PLATFORM_JAR)" || echo "✗ 缺失: $(JAVACPP_PLATFORM_JAR)"
+	@test -f $(LLVM_PLATFORM_SPECIFIC_JAR) && echo "✓ $(LLVM_PLATFORM_SPECIFIC_JAR)" || echo "✗ 缺失: $(LLVM_PLATFORM_SPECIFIC_JAR)"
 
 # 主目标
 compile: antlr
@@ -47,9 +60,9 @@ run: compile
 
 # 生成antlr文件
 antlr: $(LFILE) $(PFILE) 
-	$(ANTLR) -o src $(PFILE) $(LFILE)
-	# 移动生成的文件到src目录
-	@mv src/*.java src/*.tokens src/*.interp src/ 2>/dev/null || true
+	$(ANTLR) -o . $(PFILE) $(LFILE)
+	# 删除可能存在的重复目录
+	@rm -rf src/src 2>/dev/null || true
 
 # 测试
 test: compile
@@ -64,10 +77,12 @@ clean:
 	rm -rf out
 	rm -rf src/.antlr
 	rm -f *.ll
+	# 清理可能存在的重复目录
+	@rm -rf src/src 2>/dev/null || true
 
 # 提交
 submit: clean
 	git gc
 	bash submit.sh
 
-.PHONY: compile antlr test run run-opt clean submit
+.PHONY: compile antlr test run run-opt clean submit check-jars
