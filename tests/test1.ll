@@ -1,1 +1,7 @@
-org.llvm4j.llvm4j.Module@880ec60
+; ModuleID = 'module'
+source_filename = "module"
+
+define i32 @main() {
+entry:
+  ret i32 0
+}

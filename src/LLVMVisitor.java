@@ -80,10 +80,22 @@ public class LLVMVisitor extends SysYParserBaseVisitor<Value> {
     
     @Override
     public Value visitVarDef(SysYParser.VarDefContext ctx) {
-        // 这里简化处理，只处理变量名
-        System.err.println("定义变量: " + ctx.IDENT().getText());
-        return null;
-    }
+        String varName = ctx.IDENT().getText();
+    
+        // 1. 为变量分配内存
+        Value alloca = builder.buildAlloca(context.getInt32Type(), Option.empty());
+    
+        // 2. 保存变量地址
+        variables.put(varName, alloca);
+    
+        // 3. 如果有初始值
+        if (ctx.initVal() != null) {
+            Value initValue = visit(ctx.initVal());
+            builder.buildStore(initValue, alloca);
+        }
+    
+    return alloca;
+}
     
     @Override
     public Value visitInitVal(SysYParser.InitValContext ctx) {
@@ -129,20 +141,17 @@ public class LLVMVisitor extends SysYParserBaseVisitor<Value> {
     public Value visitAddSub(SysYParser.AddSubContext ctx) {
         Value left = visit(ctx.exp(0));
         Value right = visit(ctx.exp(1));
-        String operator = ctx.getChild(1).getText();
-        
-        // 检查操作数是否为null
+    
         if (left == null || right == null) {
-            System.err.println("错误: 加法/减法操作数为null");
-            return context.getInt32Type().getConstant(0, false);
+            throw new RuntimeException("表达式操作数为null");
         }
-        
-        if (operator.equals("+")) {
+    
+        String op = ctx.getChild(1).getText();
+        if (op.equals("+")) {
             return builder.buildIntAdd(left, right, WrapSemantics.Unspecified, Option.empty());
-        } else if (operator.equals("-")) {
+        } else {
             return builder.buildIntSub(left, right, WrapSemantics.Unspecified, Option.empty());
         }
-        return left;
     }
     
     @Override
@@ -197,8 +206,15 @@ public class LLVMVisitor extends SysYParserBaseVisitor<Value> {
     @Override
     public Value visitLval(SysYParser.LvalContext ctx) {
         String varName = ctx.lVal().IDENT().getText();
-        System.err.println("访问变量: " + varName);
-        return context.getInt32Type().getConstant(0, false);
+        Value alloca = variables.get(varName);
+    
+        if (alloca == null) {
+            // 如果是全局变量，需要特殊处理
+            throw new RuntimeException("未定义的变量: " + varName);
+        }
+    
+        // 加载变量的值
+        return builder.buildLoad(alloca, Option.empty());
     }
     
     @Override
