@@ -63,19 +63,58 @@ public class LLVMVisitor extends SysYParserBaseVisitor<Value> {
     }
     
     @Override
-    public Value visitReturnStmt(SysYParser.ReturnStmtContext ctx) {
-        Value retValue = visit(ctx.exp());
-        builder.buildReturn(Option.of(retValue));
-        return retValue;
+    public Value visitDecl(SysYParser.DeclContext ctx) {
+        if (ctx.varDecl() != null) {
+            return visitVarDecl(ctx.varDecl());
+        }
+        return null;
     }
     
     @Override
+    public Value visitVarDecl(SysYParser.VarDeclContext ctx) {
+        for (SysYParser.VarDefContext varDef : ctx.varDef()) {
+            visitVarDef(varDef);
+        }
+        return null;
+    }
+    
+    @Override
+    public Value visitVarDef(SysYParser.VarDefContext ctx) {
+        // 这里简化处理，只处理变量名
+        System.err.println("定义变量: " + ctx.IDENT().getText());
+        return null;
+    }
+    
+    @Override
+    public Value visitInitVal(SysYParser.InitValContext ctx) {
+        if (ctx.exp() != null) {
+            return visit(ctx.exp());
+        }
+        return null;
+    }
+    
+    @Override
+    public Value visitReturnStmt(SysYParser.ReturnStmtContext ctx) {
+        if (ctx.exp() != null) {
+            Value retValue = visit(ctx.exp());
+            builder.buildReturn(Option.of(retValue));
+            return retValue;
+        } else {
+            builder.buildReturn(Option.empty());
+            return null;
+        }
+    }
+    
+    // 以下是表达式相关的访问方法
+    @Override
     public Value visitParenExp(SysYParser.ParenExpContext ctx) {
+        // 括号表达式：访问括号内的表达式
         return visit(ctx.exp());
     }
     
     @Override
     public Value visitNum(SysYParser.NumContext ctx) {
+        // 数字常量
         return visit(ctx.number());
     }
     
@@ -92,6 +131,12 @@ public class LLVMVisitor extends SysYParserBaseVisitor<Value> {
         Value right = visit(ctx.exp(1));
         String operator = ctx.getChild(1).getText();
         
+        // 检查操作数是否为null
+        if (left == null || right == null) {
+            System.err.println("错误: 加法/减法操作数为null");
+            return context.getInt32Type().getConstant(0, false);
+        }
+        
         if (operator.equals("+")) {
             return builder.buildIntAdd(left, right, WrapSemantics.Unspecified, Option.empty());
         } else if (operator.equals("-")) {
@@ -105,6 +150,12 @@ public class LLVMVisitor extends SysYParserBaseVisitor<Value> {
         Value left = visit(ctx.exp(0));
         Value right = visit(ctx.exp(1));
         String operator = ctx.getChild(1).getText();
+        
+        // 检查操作数是否为null
+        if (left == null || right == null) {
+            System.err.println("错误: 乘法/除法/取余操作数为null");
+            return context.getInt32Type().getConstant(0, false);
+        }
         
         if (operator.equals("*")) {
             return builder.buildIntMul(left, right, WrapSemantics.Unspecified, Option.empty());
@@ -123,6 +174,11 @@ public class LLVMVisitor extends SysYParserBaseVisitor<Value> {
         Value child = visit(ctx.exp());
         String operator = ctx.unaryOp().getText();
         
+        if (child == null) {
+            System.err.println("错误: 一元操作数为null");
+            return context.getInt32Type().getConstant(0, false);
+        }
+        
         if (operator.equals("-")) {
             // 负数：0 - child
             Value zero = context.getInt32Type().getConstant(0, false);
@@ -140,8 +196,16 @@ public class LLVMVisitor extends SysYParserBaseVisitor<Value> {
     
     @Override
     public Value visitLval(SysYParser.LvalContext ctx) {
-        // 这里简化处理，假设是常量
-        return null;
+        // 暂时简化处理，返回0
+        System.err.println("访问变量: " + ctx.IDENT().getText());
+        return context.getInt32Type().getConstant(0, false);
+    }
+    
+    @Override
+    public Value visitFunctionCall(SysYParser.FunctionCallContext ctx) {
+        // 暂时简化处理，返回0
+        System.err.println("函数调用: " + ctx.IDENT().getText());
+        return context.getInt32Type().getConstant(0, false);
     }
     
     @Override
