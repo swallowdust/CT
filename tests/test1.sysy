@@ -20,4 +20,5 @@ int main() {
     int c = 0;
     c = a + b;            // 25
     
+    retrun 0;
 }

@@ -248,7 +248,7 @@ public class LLVMVisitor extends SysYParserBaseVisitor<Value> {
         Value rightValue = visit(ctx.exp());
     
         // 生成store指令
-        builder.buildStore(rightValue, alloca);
+        builder.buildStore(alloca, rightValue);
     
         return rightValue;
     }
