@@ -4,10 +4,6 @@ import org.llvm4j.llvm4j.enums.WrapSemantics;
 import org.llvm4j.optional.Option;
 import java.util.*;
 
-public interface Pass {
-    boolean run(Module module);
-}
-
 public class Optimizer {
     private List<Pass> passes = new ArrayList<>();
     
