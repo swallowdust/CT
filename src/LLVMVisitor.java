@@ -287,16 +287,11 @@ public class LLVMVisitor extends SysYParserBaseVisitor<Value> {
         // 生成条件表达式
         Value condValue = visit(ctx.cond());
         
-        // LLVM需要i1类型的条件值，但SysY的条件表达式返回i32
-        // 需要将整数条件转换为布尔值
-        Value zero = context.getInt32Type().getConstant(0, false);
-        Value boolCond = builder.buildIntCompare(IntPredicate.NotEqual, condValue, zero, Option.empty());
-        
         // 生成条件跳转
         if (hasElse) {
-            builder.buildConditionalBranch(boolCond, thenBlock, elseBlock);
+            builder.buildConditionalBranch(condValue, thenBlock, elseBlock);
         } else {
-            builder.buildConditionalBranch(boolCond, thenBlock, mergeBlock);
+            builder.buildConditionalBranch(condValue, thenBlock, mergeBlock);
         }
         
         // 生成then块
@@ -390,5 +385,52 @@ public class LLVMVisitor extends SysYParserBaseVisitor<Value> {
         }
         builder.buildBranch(loopStack.peek().condBlock);
         return null;
+    }
+    
+        @Override
+    public Value visitRelExp(SysYParser.RelExpContext ctx) {
+        Value left = visit(ctx.exp(0));
+        Value right = visit(ctx.exp(1));
+        String operator = ctx.getChild(1).getText();
+        
+        IntPredicate predicate = null;
+        switch (operator) {
+            case "<": predicate = IntPredicate.SLT; break;   // 有符号小于
+            case ">": predicate = IntPredicate.SGT; break;   // 有符号大于
+            case "<=": predicate = IntPredicate.SLE; break;  // 有符号小于等于
+            case ">=": predicate = IntPredicate.SGE; break;  // 有符号大于等于
+        }
+        
+        if (predicate != null) {
+            return builder.buildIntCompare(predicate, left, right, Option.empty());
+        }
+        
+        throw new RuntimeException("未知的关系运算符: " + operator);
+    }
+
+    // 处理相等性表达式：x == y, x != y
+    @Override
+    public Value visitEqExp(SysYParser.EqExpContext ctx) {
+        Value left = visit(ctx.exp(0));
+        Value right = visit(ctx.exp(1));
+        String operator = ctx.getChild(1).getText();
+        
+        IntPredicate predicate = null;
+        switch (operator) {
+            case "==": predicate = IntPredicate.Equal; break;      // 等于
+            case "!=": predicate = IntPredicate.NotEqual; break;   // 不等于
+        }
+        
+        if (predicate != null) {
+            return builder.buildIntCompare(predicate, left, right, Option.empty());
+        }
+        
+        throw new RuntimeException("未知的相等运算符: " + operator);
+    }
+
+    // 处理括号中的条件表达式
+    @Override
+    public Value visitParenCond(SysYParser.ParenCondContext ctx) {
+        return visit(ctx.cond());
     }
 }
