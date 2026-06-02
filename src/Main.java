@@ -36,12 +36,12 @@ public class Main {
         LLVMVisitor visitor = new LLVMVisitor(context, module, builder);
         visitor.visit(tree);
         
-        // 4. 输出LLVM IR
-        module.dump(Option.of(Paths.get(outputPath).toFile()));
+        // 4. 使用module.dump()输出到文件
+        module.dump(Option.of(new java.io.File(outputPath)));
         
-        // 同时打印到控制台以便调试
+        // 5. 同时，为了验证，我们可以读取文件内容并打印
+        String irCode = new String(Files.readAllBytes(Paths.get(outputPath)));
         System.out.println("=== 生成的LLVM IR ===");
-        String irCode = module.toString();
         System.out.println(irCode);
         System.out.println("LLVM IR已生成到: " + outputPath);
     }

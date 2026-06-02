@@ -81,7 +81,7 @@ public class LLVMVisitor extends SysYParserBaseVisitor<Value> {
         System.err.println("定义变量: " + varName);
         
         // 为变量分配内存
-        Value alloca = builder.buildAlloca(context.getInt32Type(), Option.empty());
+        Value alloca = builder.buildAlloca(context.getInt32Type(), Option.of(varName));
         variables.put(varName, alloca);  // 存储变量地址
         
         // 如果有初始值
@@ -207,7 +207,7 @@ public class LLVMVisitor extends SysYParserBaseVisitor<Value> {
         }
         
         // 加载变量的值
-        return builder.buildLoad(alloca, Option.empty());
+        return builder.buildLoad(alloca, Option.of(varName + "1"));
     }
     
     @Override
